@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MyHome</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="appbar">
+  <div class="brandrow"><img class="brand" src="icon-192.png" alt=""><div><h1 id="title">MyHome</h1><small id="subtitle"></small></div></div>
+  <span id="syncStatus" class="pill" hidden></span>
+</header>
+
+<main>
+  <!-- Dashboard, group, notices, chores, expenses, guests, issues and the onboarding screens render here -->
+  <section id="view-dyn"></section>
+
+  <!-- Meal planner -->
+  <section id="view-plan" hidden>
+    <div class="weekbar">
+      <button id="prevWeek" class="icon-btn" aria-label="Previous week">‹</button>
+      <strong id="weekLabel"></strong>
+      <button id="nextWeek" class="icon-btn" aria-label="Next week">›</button>
+    </div>
+    <div id="days" class="days"></div>
+    <div class="day-panel">
+      <h2 id="dayTitle"></h2>
+      <div id="meals"></div>
+    </div>
+  </section>
+
+  <!-- Grocery list and Blinkit hand-off -->
+  <section id="view-shop" hidden>
+    <p class="hint">Tick what you need to buy. Items added to your Blinkit cart disappear from this list.</p>
+    <div class="actions">
+      <button id="selectAll" class="ghost sm">Select all</button>
+      <button id="clearAll" class="ghost sm">Clear</button>
+      <button id="copyList" class="ghost sm">Copy list</button>
+      <button id="resetBought" class="ghost sm">Show bought again</button>
+    </div>
+    <div id="shopList"></div>
+    <div class="card order">
+      <h3>Order on Blinkit</h3>
+      <button id="openBlinkit" class="blinkit block">Add ticked items to Blinkit</button>
+      <div id="orderLinks"></div>
+      <h3>Done adding?</h3>
+      <p class="hint">Opens the cart and goes to the payment screen. You tap Pay yourself.</p>
+      <button id="payNow" class="pay block">Pay now</button>
+    </div>
+  </section>
+</main>
+
+<nav id="tabs" hidden></nav>
+<div id="sheet" class="sheet" hidden></div>
+<div id="medal" class="medal-overlay" hidden></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="recipes.js"></script>
+<script src="logic.js"></script>
+<script src="store.js"></script>
+<script src="sync.js"></script>
+<script src="ui.js"></script>
+<script src="reminders.js"></script>
+<script src="meals.js"></script>
+<script src="shop.js"></script>
+<script src="home.js"></script>
+<script src="modules.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

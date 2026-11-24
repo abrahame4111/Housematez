@@ -1,0 +1,11 @@
+android/build/
+android/app/build/
+android/.gradle/
+android/local.properties
+# Real Firebase settings stay local: copy web/config.example.js to web/config.js
+web/config.js
+# Build output and tooling
+*.apk
+tools/__pycache__/
+.idea/
+*.iml

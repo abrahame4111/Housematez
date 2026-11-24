@@ -1,0 +1,51 @@
+// Shared state, identity and permission helpers.
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nl2br = s => esc(s).replace(/\n/g, '<br>');
+const dstr = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+function rid(n = 8) {
+  const a = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint8Array(n));
+  return [...r].map(x => a[x % a.length]).join('');
+}
+
+// Collections synced to the home document: h = home info, u = members, n = notices,
+// t = chores, e = expenses, g = guests, i = issues, k = gold medals.
+const COLS = ['h', 'u', 'n', 't', 'e', 'g', 'i', 'k'];
+const blank = () => ({ me: '', meals: {}, checked: {}, bought: {}, col: Object.fromEntries(COLS.map(c => [c, {}])) });
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem('myhome'));
+    if (s) { const b = blank(); return { ...b, ...s, col: { ...b.col, ...(s.col || {}) } }; }
+  } catch { /* fall through */ }
+  return blank();
+}
+let state = load();
+function save() { try { localStorage.setItem('myhome', JSON.stringify(state)); } catch { /* private mode */ } }
+function resetLocalPlan() {
+  state.meals = {}; state.checked = {}; state.bought = {};
+  COLS.forEach(c => { state.col[c] = {}; });
+  save();
+}
+
+// Who am I? A random id per install; the display name is just a label.
+const UID = (() => {
+  try {
+    let u = localStorage.getItem('myhome-uid');
+    if (!u) { u = rid(10); localStorage.setItem('myhome-uid', u); }
+    return u;
+  } catch { return rid(10); }
+})();
+
+// ---- membership and permissions (enforced in the app; Firestore itself is open in test mode) ----
+const homeInfo = () => state.col.h.main || null;
+const myMember = () => state.col.u[UID] || null;
+const byStatus = st => Object.values(state.col.u).filter(m => m.status === st && m.uid && m.name).sort((a, b) => a.name.localeCompare(b.name));
+const activeMembers = () => byStatus('active');
+const pendingMembers = () => byStatus('pending');
+const isAdmin = () => { const m = myMember(); return !!m && m.status === 'active' && m.role === 'admin'; };
+const adminCount = () => activeMembers().filter(m => m.role === 'admin').length;
+const nameOf = id => state.col.u[id]?.name || 'Someone';
+const canManage = item => isAdmin() || item.by === UID;   // admins can edit anything; others only their own
+const sorted = (col, fn) => Object.values(state.col[col]).sort(fn);
