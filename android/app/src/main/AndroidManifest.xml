@@ -35,6 +35,7 @@
             </intent-filter>
         </activity>
 
+        <service android:name=".ActivityJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver android:name=".ReminderReceiver" android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>

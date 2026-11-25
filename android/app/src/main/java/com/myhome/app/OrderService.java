@@ -92,7 +92,14 @@ public class OrderService extends AccessibilityService {
 
     private void endPay() {
         running = false; payMode = false;
-        toast("Payment screen opened. Check the order, then tap Pay yourself.");
+        toast("Payment screen opened. MyHome turned itself off so GPay works. Check the order, then tap Pay yourself.");
+        offForPayment();
+    }
+
+    /** GPay and other UPI apps refuse to pay while any accessibility service is on, so step aside once the cart is open.
+     *  Turning it back on stays the user's own action (Accessibility settings). */
+    private void offForPayment() {
+        h.postDelayed(() -> { try { disableSelf(); } catch (Exception e) { Log.w(TAG, "disableSelf failed", e); } }, 1500);
     }
 
     /** First clickable node whose text/description matches p and not the NEVER list. */
@@ -189,9 +196,10 @@ public class OrderService extends AccessibilityService {
 
     private void finish() {
         running = false;
-        String msg = "Added " + added + " of " + queue.size() + " items. Open the cart to check out."
+        String msg = "Added " + added + " of " + queue.size() + " items. MyHome turned itself off so GPay works; open the Blinkit cart to check out."
                 + (skipped.isEmpty() ? "" : " Skipped: " + String.join(", ", skipped));
         toast(msg);
+        offForPayment();   // off long before GPay starts: UPI apps check for accessibility services when they launch
         MainActivity.pendingResult = new org.json.JSONArray(addedItems).toString(); // page hides these items
         Intent back = new Intent(this, MainActivity.class);
         back.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);

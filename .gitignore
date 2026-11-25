@@ -9,3 +9,10 @@ web/config.js
 tools/__pycache__/
 .idea/
 *.iml
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example

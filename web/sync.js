@@ -8,13 +8,14 @@ const Sync = {
   status: '',
   enabled() { return !!(this.cfg.projectId && this.cfg.apiKey && this.code); },
   configured() { return !!(this.cfg.projectId && this.cfg.apiKey); },
-  base() {
-    return `https://firestore.googleapis.com/v1/projects/${this.cfg.projectId}/databases/(default)/documents/households/${encodeURIComponent(this.code)}`;
+  base(code = this.code) {
+    return `https://firestore.googleapis.com/v1/projects/${this.cfg.projectId}/databases/(default)/documents/households/${encodeURIComponent(code)}`;
   },
   clean: c => String(c || '').trim().toLowerCase().replace(/[^a-z0-9-]/g, ''),
   genCode() { return rid(8); },   // 8 random characters: hard to guess
   setCode(c) {
     this.code = this.clean(c);
+    if (typeof Act !== 'undefined') Act.reset();   // the 'what I've seen' record belongs to the previous home
     try { localStorage.setItem('myhome-code', this.code); } catch { /* private mode */ }
   },
 
@@ -45,9 +46,9 @@ const Sync = {
   pushBought(id) { this.patch('b_' + this.slug(id), JSON.stringify({ id, v: !!state.bought[id] })); },
 
   /** {status, fields} for the home document; status 404 = no such home; error = network problem. */
-  async fetchDoc() {
+  async fetchDoc(code = this.code) {
     try {
-      const r = await fetch(`${this.base()}?key=${this.cfg.apiKey}`);
+      const r = await fetch(`${this.base(code)}?key=${this.cfg.apiKey}`);
       if (r.status === 404) return { status: 404 };
       if (!r.ok) return { status: r.status, error: true };
       return { status: 200, fields: (await r.json()).fields || {} };
@@ -59,6 +60,7 @@ const Sync = {
     const doc = await this.fetchDoc();
     if (doc.error) return this.setStatus('offline');
     if (doc.status === 404) return this.setStatus('synced');
+    try { Act.process(doc.fields); } catch (e) { console.error('activity', e); }   // roommates' new items -> toast (before merging)
     const snap = () => JSON.stringify([state.meals, state.checked, state.bought, state.col]);
     const before = snap();
     for (const [name, v] of Object.entries(doc.fields)) {
@@ -75,9 +77,24 @@ const Sync = {
     this.setStatus('synced');
     if (snap() !== before) {
       save();
-      if (!document.activeElement?.closest?.('#meals, #view-dyn')) refresh(); // don't wipe text someone is typing
+      // Only hold back while someone is typing: a tapped button keeps focus, and must not block roommates' updates.
+      const a = document.activeElement;
+      const typing = a && a.closest?.('#meals, #view-dyn') && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|button|submit)$/.test(a.type || ''));
+      if (!typing) refresh();
     }
   },
   setStatus(s) { this.status = s; const el = document.getElementById('syncStatus'); if (el) { el.textContent = s; el.hidden = !s; } },
-  start() { this.pull(); setInterval(() => this.pull(), 5000); }
+  // Polling (Firestore REST has no push): every 3s while the app is on screen, nothing while it is hidden,
+  // and an immediate pull when it comes back. One pull at a time so slow networks don't pile up requests.
+  async safePull() {
+    if (this.busy || document.hidden) return;
+    this.busy = true;
+    try { await this.pull(); } finally { this.busy = false; }
+  },
+  start() {
+    this.safePull();
+    setInterval(() => this.safePull(), 3000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.safePull(); });
+    window.addEventListener('focus', () => this.safePull());
+  }
 };

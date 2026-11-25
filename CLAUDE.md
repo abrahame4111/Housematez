@@ -15,7 +15,7 @@
 
 ## Project
 - `web/` is the app (plain HTML/CSS/JS, no build step), bundled into the Android app as assets. `android/` is the wrapper plus the accessibility service that taps ADD in Blinkit and opens the cart/payment screen (Blinkit only; Zepto was removed).
-- Data: Firestore REST, one document per home (`households/{code}`), one field per record (prefixes m_ meals, c_ ticked, b_ bought, h_ home info, u_ members, n_ notices, t_ chores, e_ expenses, g_ guests, i_ issues). Firestore is in test mode, so **roles are enforced in the app only, not by the server**. Say so when relevant.
+- Data: Firestore REST, one document per home (`households/{code}`), one field per record (prefixes m_ meals, c_ ticked, b_ bought, h_ home info, u_ members, n_ notices, t_ chores, e_ expenses, g_ guests, i_ issues, k_ gold medals, p_ pantry). Firestore is in test mode, so **roles are enforced in the app only, not by the server**. Say so when relevant.
 - Build: `android/` with the cached Gradle (`gradle assembleDebug`), then copy `app-debug.apk` to `MyHome-debug.apk` and install on connected phones.
 - The accessibility switch is a security setting. The user turns it on themselves; never toggle it via adb.
 - Never automate checkout or payment: stop at the payment screen.

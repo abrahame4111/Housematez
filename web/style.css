@@ -15,7 +15,9 @@
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{scroll-padding-bottom:90px}
-body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:84px}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:calc(84px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
+/* iOS Safari zooms the page when an input under 16px is focused */
+input,select,textarea{font-size:max(16px,1em)}
 h1,h2,h3{margin:0;line-height:1.2}
 h1{font-size:1.25rem}h2{font-size:1.3rem}h3{font-size:1rem;margin-bottom:6px}
 p{margin:6px 0}
@@ -27,7 +29,7 @@ small{font-size:.82rem}
 .ic{flex:none;vertical-align:middle}
 
 /* app bar and layout */
-.appbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.appbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--line)}
 .appbar small{color:var(--mute);display:block}
 .pill{font-size:.72rem;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
 main{max-width:640px;margin:0 auto;padding:16px}
@@ -65,7 +67,9 @@ legend{color:var(--mute);font-size:.9rem;padding:0 6px}
 .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
 .card>.row:first-of-type,.card>h3+.row{border-top:0}
 .row small{display:block}
-.row.done{opacity:.6}
+.row.done{background:var(--accent-soft);border-radius:12px;padding:9px 10px;margin:4px 0;border-top:0}
+.row.done .grow s{color:var(--accent-deep);opacity:.85}
+.chip.ok{background:#1f8a5b;color:#fff;font-weight:700;text-transform:none}
 .meta{display:flex;align-items:center;gap:8px;margin-top:10px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
 .card>.actions{margin:10px 0 0}
@@ -102,12 +106,12 @@ legend{color:var(--mute);font-size:.9rem;padding:0 6px}
 .gate .lead{color:var(--mute);margin:6px 0 22px}
 .gate label{text-align:left}
 .gate .block{margin-top:10px}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--line);border-radius:12px;margin:0 0 16px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:4px;padding:4px;background:var(--line);border-radius:12px;margin:0 0 16px}
 .seg button{border:0;background:none;padding:9px;border-radius:9px;font-weight:600;color:var(--mute)}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
 
 /* bottom tabs */
-#tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--card);border-top:1px solid var(--line)}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;padding-bottom:env(safe-area-inset-bottom);background:var(--card);border-top:1px solid var(--line)}
 #tabs[hidden]{display:none}
 #tabs button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 10px;border:0;background:none;color:var(--mute);font-size:.7rem;font-weight:600}
 #tabs button.on{color:var(--accent)}
@@ -117,9 +121,9 @@ legend{color:var(--mute);font-size:.9rem;padding:0 6px}
 /* sheet and toast */
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
-.sheet-card{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:16px 16px 24px}
+.sheet-card{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom))}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:30;background:#222;color:#fff;padding:10px 16px;border-radius:99px;font-size:.9rem;max-width:90vw;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;background:#222;color:#fff;padding:10px 16px;border-radius:99px;font-size:.9rem;max-width:90vw;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .toast[hidden]{display:none}
 
 /* meal planner */
@@ -152,6 +156,8 @@ legend{color:var(--mute);font-size:.9rem;padding:0 6px}
 .item input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
 .item .src{color:var(--mute);font-size:.75rem;max-width:34%;text-align:right}
 .order{margin-top:18px}
+.order .block+.block{margin-top:8px}
+.bought-btn{flex:none}
 .order h3:not(:first-child){margin-top:16px}
 #orderLinks a{display:inline-block;margin:6px 8px 0 0;color:var(--accent)}
 
@@ -209,3 +215,23 @@ h1{color:var(--accent-deep)}
 
 .brandrow{display:flex;align-items:center;gap:10px}
 .appbar .brand{width:34px;height:34px;border-radius:9px;box-shadow:var(--shadow)}
+
+/* pantry */
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:5px 12px;font-size:.85rem;color:var(--mute)}
+.stat b{color:var(--ink)}
+.stat.warn{background:var(--gold-soft);border-color:var(--gold);color:var(--ink)}
+.stat.bad{background:#fdecea;border-color:var(--danger);color:var(--danger)}
+.stat.bad b{color:var(--danger)}
+.filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.fbtn{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;font-size:.88rem;font-weight:600;color:var(--mute)}
+.fbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.prow .grow{cursor:pointer}
+.stepper{display:flex;align-items:center;gap:2px;background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:2px}
+.stepper button{width:34px;height:34px;border-radius:50%;border:0;background:var(--card);font-size:1.25rem;line-height:1;color:var(--accent-deep);box-shadow:var(--shadow)}
+.stepper span{min-width:62px;text-align:center;font-size:.9rem}
+.item .chip,.prow .chip{margin-left:4px}
+
+/* optional sign-in fields on the create/join forms */
+.optional{margin:12px 0;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+.optional summary{cursor:pointer;color:var(--mute);font-size:.9rem;padding:4px 0}

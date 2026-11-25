@@ -11,8 +11,11 @@ MyHome-debug.apk   ready-to-install debug build
 ## What's in the app
 | Tab / screen | What it does |
 |---|---|
+| Bottom bar | **Home**, **Pantry**, **Group**. Meals and Groceries open from tiles on Home |
 | **Home** | Dashboard: today's meals, groceries to buy, latest notice, balance, join requests for admins, and shortcuts to the services below |
 | **Meals** | Mon–Sun planner, 3 meals a day, 56 bundled recipes + TheMealDB, ingredient list |
+| **Pantry** (tab) | Shared stock list with +/- steppers, categories, search, expiry dates. Out or low items go onto the grocery list by themselves; recipes show "in pantry" for what you already have; "in cart" then **Restocked** closes the loop with Blinkit |
+| Activity alerts | Snappy pings when roommates add a meal, chore, notice, expense, guest, issue or pantry item ("🧹 Shravan added a chore"). Toast when the app is open; a background check about every 15 minutes when it's closed (true instant push needs a server). Choose which kinds in Group → Activity alerts |
 | **Groceries** | Combined list, tick to buy, **Add ticked items to Blinkit**, items disappear once added, **Pay now** opens the payment screen (you tap Pay) |
 | **Group** | Home name, invite code and share link, **join requests (approve/decline)**, members with **Admin/Member roles**, remove member, house rules, approval on/off, leave home |
 | Notices | Notice board, admins can pin |

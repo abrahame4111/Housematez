@@ -107,4 +107,31 @@ function medalStreak(dates, today) {
   return n;
 }
 
-if (typeof module !== 'undefined') module.exports = { medalStreak, searchRecipes, wordsOf, initials, money, splitPaise, balances, simplifyDebts, nextAssignee, canLeave, hashStr };
+// ---- pantry ----
+/** 'out' (none left), 'low' (at or under the item's low mark; default 1) or 'ok'. */
+function pantryStatus(item) {
+  const q = Number(item.qty) || 0;
+  const low = item.low === undefined || item.low === '' || item.low === null ? 1 : Number(item.low);
+  return q <= 0 ? 'out' : q <= low ? 'low' : 'ok';
+}
+
+/** Whole days from `today` to `date` (YYYY-MM-DD). Negative = already past; null when there is no date. */
+function daysUntil(date, today) {
+  if (!date) return null;
+  return Math.round((new Date(date + 'T00:00') - new Date(today + 'T00:00')) / 864e5);
+}
+
+/** The pantry item that covers an ingredient name, if any: the words of one contain all the words of the other ("rice" ~ "basmati rice"). */
+function pantryMatch(items, name) {
+  const want = wordsOf(name);
+  if (!want.length) return null;
+  return items.find(it => {
+    const have = wordsOf(it.name);
+    return have.length && (have.every(w => want.includes(w)) || want.every(w => have.includes(w)));
+  }) || null;
+}
+
+/** How much one tap on + or - changes a quantity, by unit. */
+function pantryStep(unit) { return unit === 'g' || unit === 'ml' ? 100 : unit === 'kg' || unit === 'L' ? 0.5 : 1; }
+
+if (typeof module !== 'undefined') module.exports = { pantryStatus, daysUntil, pantryMatch, pantryStep, medalStreak, searchRecipes, wordsOf, initials, money, splitPaise, balances, simplifyDebts, nextAssignee, canLeave, hashStr };

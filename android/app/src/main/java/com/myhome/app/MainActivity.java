@@ -86,6 +86,14 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String takeOpen() { String r = pendingOpen; pendingOpen = null; return r; }
 
+        /** Which home and alerts to watch for roommate activity (starts or stops the background check). */
+        @JavascriptInterface
+        public void setActivity(String json) { ActivityAlerts.configure(getApplicationContext(), json); }
+
+        /** What the page has already shown, so the background check doesn't repeat it. */
+        @JavascriptInterface
+        public void syncSeen(String json) { ActivityAlerts.syncSeen(getApplicationContext(), json); }
+
         /** The page sends its whole reminder schedule as JSON; it replaces the previous one. */
         @JavascriptInterface
         public void setReminders(String json) { Reminders.schedule(getApplicationContext(), json); }

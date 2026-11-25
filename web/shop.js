@@ -14,13 +14,23 @@ function groceries() {
       e.from.push(`${d} ${slot}`);
     });
   }));
-  return [...map.values()].filter(g => !state.bought[g.id]).sort((a, b) => a.item.localeCompare(b.item));
+  // Pantry items that are out or running low belong on the list too (merged with a matching recipe ingredient).
+  pantryItems().forEach(p => {
+    const s = pantryStatus(p); if (s === 'ok') return;
+    const label = `Pantry: ${s}`, hit = [...map.values()].find(e => pantryMatch([p], e.item));
+    if (hit) { hit.from.push(label); return; }
+    map.set(p.name.toLowerCase(), { id: p.name.toLowerCase(), item: p.name, qtys: [], from: [label] });
+  });
+  const stocked = pantryItems().filter(p => pantryStatus(p) === 'ok');
+  const list = [...map.values()].filter(g => !state.bought[g.id]);
+  list.forEach(g => { g.cover = pantryMatch(stocked, g.item); });   // already in stock: shown with a badge, not ticked by default
+  return list.sort((a, b) => (!!a.cover - !!b.cover) || a.item.localeCompare(b.item));
 }
 
 const ticked = () => groceries().filter(g => state.checked[g.id]);
 function updateBadge() {
-  const n = ticked().length, b = $('#badgeShop');
-  b.textContent = n; b.hidden = !n;
+  const n = ticked().length, b = $('#badgeShop');   // the Groceries badge is gone from the tab bar; kept safe if it returns
+  if (b) { b.textContent = n; b.hidden = !n; }
 }
 
 function renderShop() {
@@ -30,9 +40,13 @@ function renderShop() {
   list.forEach(g => {
     const row = document.createElement('label'); row.className = 'item';
     row.innerHTML = `<input type="checkbox" ${state.checked[g.id] ? 'checked' : ''}>
-      <span class="grow">${esc(g.item)} <small class="muted">${esc(g.qtys.join(' + '))}</small></span>
-      <span class="src">${esc(g.from.join(', '))}</span>`;
+      <span class="grow">${esc(g.item)} ${g.cover ? '<span class="chip">in pantry</span>' : ''} <small class="muted">${esc(g.qtys.join(' + '))}</small></span>
+      <span class="src">${esc(g.from.join(', '))}</span>
+      ${window.Android ? '' : '<button type="button" class="ghost sm bought-btn">Bought</button>'}`;
     row.querySelector('input').onchange = e => { state.checked[g.id] = e.target.checked; save(); Sync.pushChecked(g.id); updateBadge(); };
+    // Outside the Android app nothing detects what was added to the cart, so the user marks items bought by hand.
+    const bb = row.querySelector('.bought-btn');
+    if (bb) bb.onclick = e => { e.preventDefault(); markBought([g]); };
     box.append(row);
   });
   updateBadge();
@@ -51,7 +65,28 @@ function order() {
   items.forEach(g => window.open(blinkitUrl(g.item), '_blank', 'noopener'));
 }
 
-$('#selectAll').onclick = () => { groceries().forEach(g => { state.checked[g.id] = true; Sync.pushChecked(g.id); }); save(); renderShop(); };
+// Hides items from the shared list (same effect as the Android app's cart result).
+function markBought(items) {
+  items.forEach(g => {
+    state.bought[g.id] = true; Sync.pushBought(g.id);
+    state.checked[g.id] = false; Sync.pushChecked(g.id);
+  });
+  save(); renderShop();
+  toast(items.length === 1 ? `${items[0].item} marked bought` : `${items.length} items marked bought`);
+}
+$('#markBought').onclick = () => {
+  const items = ticked();
+  if (!items.length) return toast('Tick the items you bought first');
+  markBought(items);
+};
+$('#copyTicked').onclick = () => {
+  const items = ticked();
+  if (!items.length) return toast('Tick at least one item first');
+  copyText(items.map(g => g.item).join('\n')); toast('Ticked items copied');
+};
+if (window.Android) { $('#markBought').hidden = true; $('#copyTicked').hidden = true; }
+
+$('#selectAll').onclick = () => { groceries().filter(g => !g.cover).forEach(g => { state.checked[g.id] = true; Sync.pushChecked(g.id); }); save(); renderShop(); };
 $('#clearAll').onclick = () => { const ids = Object.keys(state.checked); state.checked = {}; save(); ids.forEach(id => Sync.pushChecked(id)); renderShop(); };
 $('#copyList').onclick = () => { copyText(ticked().map(g => `- ${g.item}`).join('\n')); toast('List copied'); };
 $('#resetBought').onclick = () => {

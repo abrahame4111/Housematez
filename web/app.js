@@ -1,7 +1,7 @@
 // Router and boot. Screens live in home.js / modules.js; planner in meals.js; groceries in shop.js.
 let view = 'home';
-const TAB_OF = { home: 'home', notices: 'home', chores: 'home', expenses: 'home', guests: 'home', issues: 'home', plan: 'plan', shop: 'shop', members: 'members' };
-const TITLES = { home: 'Home', plan: 'Meal plan', shop: 'Groceries', members: 'Group' };
+const TAB_OF = { home: 'home', notices: 'home', chores: 'home', expenses: 'home', guests: 'home', issues: 'home', plan: 'home', shop: 'home', pantry: 'pantry', members: 'members' };
+const TITLES = { home: 'Home', pantry: 'Pantry', members: 'Group' };
 
 function go(v) { view = v; render(); window.scrollTo(0, 0); }
 
@@ -24,15 +24,19 @@ function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB_OF[view]));
   const pend = isAdmin() ? pendingMembers().length : 0, pb = $('#badgeGroup');
   pb.textContent = pend; pb.hidden = !pend;
+  const low = lowCount(), pt = $('#badgePantry');
+  pt.textContent = low; pt.hidden = !low;
   updateBadge();
   Rem.sync();   // keep the phone's chore reminders in step with the roster
+  Act.sync();   // and tell the Android app what to watch for roommate activity
 }
 function refresh() { render(); }
 
 // Bottom tabs and every [data-act] button inside the dynamic screen.
-$('#tabs').innerHTML = [['home', 'home', 'Home'], ['plan', 'meals', 'Meals'], ['shop', 'cart', 'Groceries'], ['members', 'users', 'Group']]
-  .map(([t, i, l]) => `<button data-tab="${t}">${icon(i, 24)}<span>${l}</span>${t === 'shop' ? '<b id="badgeShop" class="badge" hidden></b>' : ''}${t === 'members' ? '<b id="badgeGroup" class="badge" hidden></b>' : ''}</button>`).join('');
+$('#tabs').innerHTML = [['home', 'home', 'Home'], ['pantry', 'pantry', 'Pantry'], ['members', 'users', 'Group']]
+  .map(([t, i, l]) => `<button data-tab="${t}">${icon(i, 24)}<span>${l}</span>${t === 'pantry' ? '<b id="badgePantry" class="badge" hidden></b>' : ''}${t === 'members' ? '<b id="badgeGroup" class="badge" hidden></b>' : ''}</button>`).join('');
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => go(b.dataset.tab));
+document.querySelectorAll('[data-back]').forEach(b => { b.innerHTML = icon('back'); b.onclick = () => go('home'); });   // Meals and Groceries are sub-screens now
 $('#view-dyn').addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (el) Acts[el.dataset.act]?.(el.dataset.id, el);
@@ -81,3 +85,9 @@ window.addEventListener('focus', checkNative);
 render();
 Sync.start();
 checkNative();
+
+// Invite link opened in a browser (e.g. iPhone): https://host/?join=CODE
+try {
+  const q = new URLSearchParams(location.search).get('join');
+  if (q) { history.replaceState(null, '', location.pathname); joinFromInvite(q); }
+} catch { /* old browser: the code can still be typed in */ }

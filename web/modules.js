@@ -30,6 +30,14 @@ Acts['n-pin'] = id => { const n = state.col.n[id]; if (n) { Sync.put('n', id, { 
 Acts['n-del'] = id => { if (confirm('Delete this notice?')) { Sync.put('n', id, null); refresh(); } };
 
 // ---------- chores roster ----------
+// Chores are a shared roster: the author, an admin, or whoever the chore is assigned to may delete it
+// (older chores with no author can be removed by anyone, so nothing gets stuck).
+// A repeating or rotating chore never becomes "done": it comes back. So its state is worked out from lastDoneAt/due:
+//  - choreDoneToday: finished today -> shown green until midnight
+//  - choreWaiting: finished, and not due again yet -> hidden until its next repeat date
+const choreDoneToday = c => !c.done && !!c.lastDoneAt && dstr(new Date(c.lastDoneAt)) === dstr(new Date());
+const choreWaiting = c => !c.done && !!c.lastDoneAt && (+c.every || 0) > 0 && !choreDoneToday(c) && !!c.due && c.due > dstr(new Date());
+const canDeleteChore = c => canManage(c) || !c.by || c.assignee === UID;
 // A chore can have a due date/time (drives phone reminders), repeat daily or weekly, and rotate between roommates.
 const dueLabel = c => {
   if (!c.due) return '';
@@ -42,16 +50,19 @@ const CHEERS = ['Nice one! 🎉', 'Done and dusted ✨', 'Your flat thanks you �
 
 Screens.chores = () => {
   const all = Object.values(state.col.t), today = dstr(new Date());
-  const open = all.filter(c => !c.done).sort((a, b) => (a.assignee === UID ? 0 : 1) - (b.assignee === UID ? 0 : 1) || (a.due || '9').localeCompare(b.due || '9') || a.created - b.created);
+  const open = all.filter(c => !c.done && !choreDoneToday(c) && !choreWaiting(c)).sort((a, b) => (a.assignee === UID ? 0 : 1) - (b.assignee === UID ? 0 : 1) || (a.due || '9').localeCompare(b.due || '9') || a.created - b.created);
   const done = all.filter(c => c.done).sort((a, b) => b.doneAt - a.doneAt).slice(0, 8);
+  const doneNow = all.filter(choreDoneToday).sort((a, b) => b.lastDoneAt - a.lastDoneAt);   // repeating chores finished today
   const row = c => `<div class="swipe" data-id="${c.id}"><div class="swipe-bg" aria-hidden="true"><span class="pop">✓</span><span class="lbl">Complete</span></div>
     <div class="swipe-fg row"><button class="check" data-act="t-complete" data-id="${c.id}" aria-label="Mark done"></button>
-    <div class="grow"><strong>${esc(c.title)}</strong><small class="muted">${c.assignee ? esc(nameOf(c.assignee)) : 'Anyone'}${c.due ? ` · <span class="${c.due < today ? 'late' : ''}">${esc(dueLabel(c))}</span>` : ''}${c.rotate ? ' · rotates' : ''}${repeatLabel(c) ? ' · ' + repeatLabel(c) : ''}${c.lastDoneBy ? ` · last done by ${esc(nameOf(c.lastDoneBy))}` : ''}</small></div>
-    ${c.assignee ? avatar(c.assignee) : ''}${canManage(c) ? `<button class="icon-btn" data-act="t-del" data-id="${c.id}" aria-label="Delete">${icon('trash', 18)}</button>` : ''}</div></div>`;
+    <div class="grow"><strong>${esc(c.title)}</strong><small class="muted">${c.assignee ? esc(nameOf(c.assignee)) + '’s turn' : 'Anyone’s turn'}</small></div>
+    ${c.assignee ? avatar(c.assignee) : ''}${canDeleteChore(c) ? `<button class="icon-btn" data-act="t-del" data-id="${c.id}" aria-label="Delete">${icon('trash', 18)}</button>` : ''}</div></div>`;
   return sub('Chores', `<button class="primary sm" data-act="t-new">${icon('plus', 16)} Add</button>`) + `<div class="stack">
     ${open.length ? `<div class="card swipes">${open.map(row).join('')}</div><p class="hint center">Swipe a chore right to complete it →</p>` : empty('No chores yet', 'Add chores like "Take out trash". Give them a due time and your phone will cheer you on.')}
+    ${doneNow.length ? `<div class="card"><h3>Done today</h3>${doneNow.map(c => `<div class="row done"><span class="check on" aria-hidden="true">✓</span>
+      <div class="grow"><s>${esc(c.title)}</s><small class="muted">${esc(nameOf(c.lastDoneBy))} · ${when(c.lastDoneAt)}${repeatLabel(c) ? ' · back ' + (+c.every === 1 ? 'tomorrow' : esc(dueLabel(c).replace(/^Due /, ''))) : ''}</small></div><span class="chip ok">✓ Completed</span>${canDeleteChore(c) ? `<button class="icon-btn" data-act="t-del" data-id="${c.id}" aria-label="Delete">${icon('trash', 18)}</button>` : ''}</div>`).join('')}</div>` : ''}
     ${done.length ? `<div class="card"><h3>Done recently</h3>${done.map(c => `<div class="row done"><button class="check on" data-act="t-undo" data-id="${c.id}" aria-label="Undo">✓</button>
-      <div class="grow"><s>${esc(c.title)}</s><small class="muted">${esc(nameOf(c.doneBy))} · ${when(c.doneAt)}</small></div></div>`).join('')}</div>` : ''}</div>`;
+      <div class="grow"><s>${esc(c.title)}</s><small class="muted">${esc(nameOf(c.doneBy))} · ${when(c.doneAt)}</small></div><span class="chip ok">✓ Completed</span>${canDeleteChore(c) ? `<button class="icon-btn" data-act="t-del" data-id="${c.id}" aria-label="Delete">${icon('trash', 18)}</button>` : ''}</div>`).join('')}</div>` : ''}</div>`;
 };
 Acts['t-new'] = () => sheet('Add a chore', [
   { name: 'title', label: 'Chore', placeholder: 'e.g. Take out the trash' },
@@ -252,7 +263,7 @@ const medalDates = uid => Object.values(state.col.k).filter(k => k.uid === uid).
 function dayProgress() {
   const today = dstr(new Date()), t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const chores = Object.values(state.col.t);
-  const left = chores.filter(c => !c.done && c.assignee === UID && (!c.due || c.due <= today)).length;
+  const left = chores.filter(c => !c.done && !choreDoneToday(c) && !choreWaiting(c) && c.assignee === UID && (!c.due || c.due <= today)).length;
   const doneToday = chores.filter(c => { const by = c.lastDoneBy || c.doneBy, at = c.lastDoneAt || c.doneAt; return by === UID && at >= t0.getTime(); }).length;
   return { left, doneToday, total: left + doneToday };
 }
