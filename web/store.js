@@ -10,8 +10,8 @@ function rid(n = 8) {
 }
 
 // Collections synced to the home document: h = home info, u = members, n = notices,
-// t = chores, e = expenses, g = guests, i = issues, k = gold medals, p = pantry items.
-const COLS = ['h', 'u', 'n', 't', 'e', 'g', 'i', 'k', 'p'];
+// t = chores, e = expenses, g = guests, i = issues, k = gold medals, p = pantry items, s = home-help bookings, r = grocery price records.
+const COLS = ['h', 'u', 'n', 't', 'e', 'g', 'i', 'k', 'p', 's', 'r'];
 const blank = () => ({ me: '', meals: {}, checked: {}, bought: {}, col: Object.fromEntries(COLS.map(c => [c, {}])) });
 
 function load() {

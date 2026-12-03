@@ -16,3 +16,8 @@ tools/__pycache__/
 !.dev.vars.example
 .env*
 !.env.example
+
+# Release signing and local-only files
+android/keystore.properties
+*.jks
+*.keystore

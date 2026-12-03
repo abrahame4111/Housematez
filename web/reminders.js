@@ -39,6 +39,10 @@ const REM_MSG = {
     body: pick([`It's not too late! Do it now and the flat runs smoother for everyone. Tap to mark it done ✅`,
                 `One small step and you're back on top, ${name}. Your roommates will notice 💚`], seed + 'b'),
   }),
+  visit: (name, service, seed) => ({
+    title: `🧽 ${service} arrives in 30 min`,
+    body: pick([`You're on door duty 🚪 A quick tidy-up before they get here?`, `Heads up, ${name}! Clear the counters and unlock the door 🔑`, `Your helper is almost here. Your home's about to sparkle ✨`], seed),
+  }),
   overdue2: (name, chore) => ({
     title: `Let's finish ${chore} together 🤝`,
     body: `It's been a few days. Do it now, or ask a roommate to swap with you. A fresh start feels great! 🌱`,
@@ -50,7 +54,7 @@ const REM_MSG = {
  * - Morning digest for each of the next 7 days that has chores for me (no due date, or due by that day).
  * - For chores with a due date: 1 hour before (optional), at the due time (default 6 pm), 1 and 3 days after.
  */
-function buildReminders({ chores, uid, name, now, digest = '09:00', before = true, weekWins = 0, othersDone = 0, max = 40 }) {
+function buildReminders({ chores, uid, name, now, digest = '09:00', before = true, weekWins = 0, othersDone = 0, visits = [], max = 40 }) {
   const mine = chores.filter(c => !c.done && c.assignee === uid);
   const out = [], first = name || 'there';
   const add = (at, m) => { if (at > now + 1000) out.push({ at, ...m }); };
@@ -71,6 +75,7 @@ function buildReminders({ chores, uid, name, now, digest = '09:00', before = tru
     add(atLocal(addDaysStr(c.due, 1), digest) + 2 * 3600000, REM_MSG.overdue1(first, c.title, c.id + 'o' + c.due));
     add(atLocal(addDaysStr(c.due, 3), digest) + 2 * 3600000, REM_MSG.overdue2(first, c.title));
   }
+  for (const v of visits) add(v.at - 30 * 60000, REM_MSG.visit(first, v.service, v.id));   // door duty: 30 min before the helper arrives
   return out.sort((a, b) => a.at - b.at).slice(0, max);
 }
 
@@ -99,7 +104,7 @@ const Rem = {
   sync() {
     const A = window.Android; if (!A?.setReminders) return;
     const c = this.cfg(), active = c.on && !gate() && myMember();
-    const list = active ? buildReminders({ chores: Object.values(state.col.t), uid: UID, name: this.firstName(), now: Date.now(), digest: c.digest, before: c.before, ...this.stats() }) : [];
+    const list = active ? buildReminders({ chores: Object.values(state.col.t), uid: UID, name: this.firstName(), now: Date.now(), digest: c.digest, before: c.before, visits: this.visits(), ...this.stats() }) : [];
     const json = JSON.stringify(list);
     if (json === this.last) return;
     this.last = json;
@@ -116,6 +121,11 @@ const Rem = {
     const m = REM_MSG.now(this.firstName(), 'Take out the trash', rid());
     A.testNotification(m.title, m.body);
     toast('Test sent. If nothing appears, allow notifications and tap again.');
+  },
+  /** Home-help visits where I'm on door duty, with a known start time. */
+  visits() {
+    return Object.values(state.col.s).filter(b => (b.status === 'booked' || b.status === 'requested') && b.door === UID && visitAt(b))
+      .map(b => ({ id: b.id, at: visitAt(b), service: b.title || 'Home help' }));
   },
   blocked() { const A = window.Android; return !!(A?.notificationsAllowed && !A.notificationsAllowed()); },
 };

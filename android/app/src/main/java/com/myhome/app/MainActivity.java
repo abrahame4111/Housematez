@@ -4,27 +4,20 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
-import android.widget.Toast;
-
-import org.json.JSONArray;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class MainActivity extends Activity {
     private WebView web;
 
-    /** Items the service added to the cart (JSON array); the page picks them up and hides them. */
-    static volatile String pendingResult;
     /** Home code from a myhome://join?code=... link; the page picks it up. */
     private volatile String pendingInvite;
+    /** Screen to open, from tapping a notification. */
+    private volatile String pendingOpen;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -46,7 +39,7 @@ public class MainActivity extends Activity {
         // Without a WebChromeClient, JS alert()/confirm() dialogs are silently dropped.
         web.setWebChromeClient(new WebChromeClient());
         web.addJavascriptInterface(new Bridge(), "Android");
-        readInvite(getIntent());
+        readIntent(getIntent());
         web.loadUrl("file:///android_asset/index.html");
     }
 
@@ -54,14 +47,11 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        readInvite(intent);
+        readIntent(intent);
         web.evaluateJavascript("if (window.checkNative) checkNative();", null);
     }
 
-    /** Screen to open, from tapping a reminder notification. */
-    private volatile String pendingOpen;
-
-    private void readInvite(Intent i) {
+    private void readIntent(Intent i) {
         Uri u = i == null ? null : i.getData();
         if (u != null && "myhome".equals(u.getScheme())) pendingInvite = u.getQueryParameter("code");
         if (i != null && i.getStringExtra("open") != null) pendingOpen = i.getStringExtra("open");
@@ -78,13 +68,37 @@ public class MainActivity extends Activity {
     /** Called from the web app (window.Android.*). Runs on a binder thread. */
     private class Bridge {
         @JavascriptInterface
-        public String takeResult() { String r = pendingResult; pendingResult = null; return r; }
-
-        @JavascriptInterface
         public String takeInvite() { String r = pendingInvite; pendingInvite = null; return r; }
 
         @JavascriptInterface
         public String takeOpen() { String r = pendingOpen; pendingOpen = null; return r; }
+
+        /** Opens a web link the person tapped (e.g. a shop's search page). Only https links are allowed. */
+        @JavascriptInterface
+        public void openUrl(String url) {
+            if (url == null || !url.startsWith("https://")) return;
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception ignored) {
+                    // no app can open it
+                }
+            });
+        }
+
+        /** Opens another app (e.g. Snabbit); if it isn't installed, its Play Store page, or a web page as a last resort. */
+        @JavascriptInterface
+        public void openApp(String pkg, String fallbackUrl) {
+            runOnUiThread(() -> {
+                Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
+                if (launch != null) { startActivity(launch); return; }
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)));
+                } catch (Exception e) {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(fallbackUrl)));
+                }
+            });
+        }
 
         /** Which home and alerts to watch for roommate activity (starts or stops the background check). */
         @JavascriptInterface
@@ -121,41 +135,7 @@ public class MainActivity extends Activity {
         public void share(String text) {
             runOnUiThread(() -> {
                 Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
-                startActivity(Intent.createChooser(send, "Invite a roommate"));
-            });
-        }
-
-        @JavascriptInterface
-        public void pay(String shop) {
-            runOnUiThread(() -> {
-                if (OrderService.instance == null) {
-                    Toast.makeText(MainActivity.this,
-                            "Turn on 'MyHome auto-add' in Accessibility first.", Toast.LENGTH_LONG).show();
-                    startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                    return;
-                }
-                OrderService.instance.beginPay(shop);
-            });
-        }
-
-        @JavascriptInterface
-        public void order(String shop, String itemsJson) {
-            runOnUiThread(() -> {
-                try {
-                    JSONArray arr = new JSONArray(itemsJson);
-                    List<String> items = new ArrayList<>();
-                    for (int i = 0; i < arr.length(); i++) items.add(arr.getString(i));
-                    if (OrderService.instance == null) {
-                        Toast.makeText(MainActivity.this,
-                                "Turn on 'MyHome auto-add' in Accessibility, then press Order again.",
-                                Toast.LENGTH_LONG).show();
-                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                        return;
-                    }
-                    OrderService.instance.begin(shop, items);
-                } catch (Exception e) {
-                    Toast.makeText(MainActivity.this, "Order failed: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                }
+                startActivity(Intent.createChooser(send, "Share"));
             });
         }
     }

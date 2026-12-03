@@ -42,7 +42,8 @@
   <!-- Grocery list and Blinkit hand-off -->
   <section id="view-shop" hidden>
     <div class="subhead"><button class="icon-btn" data-back aria-label="Back"></button><h2>Groceries</h2></div>
-    <p class="hint">Tick what you need to buy. Items added to your Blinkit cart disappear from this list.</p>
+    <div id="shopDays" class="days"></div>
+    <p class="hint" id="shopFor"></p>
     <div class="actions">
       <button id="selectAll" class="ghost sm">Select all</button>
       <button id="clearAll" class="ghost sm">Clear</button>
@@ -50,16 +51,13 @@
       <button id="resetBought" class="ghost sm">Show bought again</button>
     </div>
     <div id="shopList"></div>
+    <p class="hint" id="pantryNote"></p>
     <div class="card order">
-      <h3>Order on Blinkit</h3>
-      <button id="openBlinkit" class="blinkit block">Add ticked items to Blinkit</button>
-      <div id="orderLinks"></div>
-      <button id="copyTicked" class="ghost block">Copy ticked items</button>
-      <button id="markBought" class="ghost block">Mark ticked as bought</button>
-      <p class="hint">After you add items in Blinkit, mark them bought so the whole home sees they're done.</p>
-      <h3>Done adding?</h3>
-      <p class="hint">Opens the cart and goes to the payment screen. You tap Pay yourself.</p>
-      <button id="payNow" class="pay block">Pay now</button>
+      <h3>Shop smart</h3>
+      <p class="hint">MyHome walks you through the ticked items one at a time: search each in Blinkit or Zepto, add it yourself, then note the price. It remembers prices and tells you which shop was cheaper.</p>
+      <div id="compare"></div>
+      <button id="startShop" class="primary block">Start shopping</button>
+      <button id="shareList" class="ghost block" style="margin-top:8px">Share list</button>
     </div>
   </section>
 </main>
@@ -82,6 +80,9 @@
 <script src="home.js"></script>
 <script src="modules.js"></script>
 <script src="pantry.js"></script>
+<script src="help.js"></script>
+<script src="grocery.js"></script>
+<script src="privacy.js"></script>
 <script src="activity.js"></script>
 <script src="app.js"></script>
 </body>

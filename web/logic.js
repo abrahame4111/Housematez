@@ -134,4 +134,106 @@ function pantryMatch(items, name) {
 /** How much one tap on + or - changes a quantity, by unit. */
 function pantryStep(unit) { return unit === 'g' || unit === 'ml' ? 100 : unit === 'kg' || unit === 'L' ? 0.5 : 1; }
 
-if (typeof module !== 'undefined') module.exports = { pantryStatus, daysUntil, pantryMatch, pantryStep, medalStreak, searchRecipes, wordsOf, initials, money, splitPaise, balances, simplifyDebts, nextAssignee, canLeave, hashStr };
+// ---- home help ----
+/** Start time (ms) of a booking, or null for "as soon as possible" / no time set. */
+function visitAt(b) {
+  if (!b || b.asap || !b.date || !b.time) return null;
+  const [y, m, d] = b.date.split('-').map(Number), [h, mi] = b.time.split(':').map(Number);
+  return new Date(y, m - 1, d, h, mi).getTime();
+}
+
+/** '17:05' -> '5:05 pm' */
+function time12(hm) {
+  if (!hm) return '';
+  const [h, m] = hm.split(':').map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`;
+}
+
+// ---- grocery prices and spend ----
+const round2 = n => Math.round(n * 100) / 100;
+/** Same item, same key: "Basmati Rice" and "basmati rice" match. */
+const priceKey = name => wordsOf(name).join(' ');
+const monthOf = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
+
+/** Newest recorded price per shop for one item, ignoring prices older than maxAgeDays: {blinkit:{price,date}, zepto:{...}, other:{...}}. */
+function latestPrices(records, name, today, maxAgeDays = 90) {
+  const key = priceKey(name), out = {};
+  for (const r of records) {
+    if (priceKey(r.item) !== key || !(Number(r.price) > 0)) continue;
+    if (daysUntil(today, r.date) > maxAgeDays) continue;
+    if (!out[r.store] || r.date >= out[r.store].date) out[r.store] = { price: Number(r.price), date: r.date };
+  }
+  return out;
+}
+
+/** Cheaper of Blinkit and Zepto for one item, or null unless both prices are known. */
+function cheaperShop(latest) {
+  const b = latest.blinkit, z = latest.zepto;
+  if (!b || !z) return null;
+  if (b.price === z.price) return { shop: 'same', saves: 0 };
+  return b.price < z.price ? { shop: 'blinkit', saves: round2(z.price - b.price) } : { shop: 'zepto', saves: round2(b.price - z.price) };
+}
+
+/** A whole list: totals at each shop over the items priced at BOTH shops, which shop wins and by how much. */
+function basketCompare(names, records, today) {
+  let blinkit = 0, zepto = 0, both = 0;
+  for (const n of names) {
+    const l = latestPrices(records, n, today);
+    if (l.blinkit && l.zepto) { blinkit += l.blinkit.price; zepto += l.zepto.price; both++; }
+  }
+  return {
+    both, unknown: names.length - both, blinkit: round2(blinkit), zepto: round2(zepto), saves: round2(Math.abs(blinkit - zepto)),
+    best: both === 0 ? null : blinkit === zepto ? 'same' : blinkit < zepto ? 'blinkit' : 'zepto',
+  };
+}
+
+/** One month ('YYYY-MM') of grocery spend from expense records that have cat 'groceries'. */
+function grocerySummary(expenses, month) {
+  const rows = expenses.filter(e => e.cat === 'groceries' && e.kind !== 'settle' && monthOf(e.ts) === month);
+  const byStore = {}, byPayer = {};
+  let total = 0;
+  for (const e of rows) {
+    const a = Number(e.amount) || 0, st = e.store || 'other';
+    total += a;
+    byStore[st] = round2((byStore[st] || 0) + a);
+    byPayer[e.paidBy] = round2((byPayer[e.paidBy] || 0) + a);
+  }
+  total = round2(total);
+  return { total, count: rows.length, avg: rows.length ? round2(total / rows.length) : 0, byStore, byPayer };
+}
+
+/** Budget progress: null without a budget; level 'warn' from 80%, 'over' from 100%. */
+function budgetStatus(total, budget) {
+  if (!(Number(budget) > 0)) return null;
+  const pct = Math.round(total / budget * 100);
+  return { pct, level: pct >= 100 ? 'over' : pct >= 80 ? 'warn' : 'ok' };
+}
+
+// ---- what to buy for the meals of the chosen days ----
+/**
+ * Ingredients for the given meals ({label, recipe}), minus what the pantry already has in stock.
+ * Returns {need: [...], have: [...]}: need = still to buy; have = covered by the pantry (with the pantry item's name).
+ * Items already added while shopping (`bought`) are left out of both.
+ */
+function groceryNeeds(meals, stocked, bought = {}) {
+  const map = new Map();
+  for (const m of meals) {
+    for (const ing of (m.recipe?.ingredients || [])) {
+      const id = ing.item.toLowerCase();
+      if (!map.has(id)) map.set(id, { id, item: ing.item, qtys: [], from: [] });
+      const e = map.get(id);
+      if (ing.qty) e.qtys.push(ing.qty);
+      e.from.push(m.label);
+    }
+  }
+  const need = [], have = [];
+  for (const e of map.values()) {
+    if (bought[e.id]) continue;
+    const hit = pantryMatch(stocked, e.item);
+    if (hit) have.push({ ...e, pantry: hit.name }); else need.push(e);
+  }
+  const alpha = (a, b) => a.item.localeCompare(b.item);
+  return { need: need.sort(alpha), have: have.sort(alpha) };
+}
+
+if (typeof module !== 'undefined') module.exports = { groceryNeeds, round2, priceKey, monthOf, latestPrices, cheaperShop, basketCompare, grocerySummary, budgetStatus, visitAt, time12, pantryStatus, daysUntil, pantryMatch, pantryStep, medalStreak, searchRecipes, wordsOf, initials, money, splitPaise, balances, simplifyDebts, nextAssignee, canLeave, hashStr };

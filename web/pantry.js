@@ -1,7 +1,7 @@
 // Pantry: what the flat has in stock, shared by everyone.
-// - Anything out or running low flows into the Groceries list automatically (shop.js).
-// - Ingredients a recipe needs that are already in stock get an "in pantry" badge in Groceries.
-// - When Blinkit has the item in the cart it shows "in cart" here; tap Restocked once it arrives.
+// - Groceries only lists the ingredients the chosen days' meals need, minus anything in stock here (shop.js).
+// - Items out or running low are mentioned as a reminder on the Groceries screen.
+// - When Blinkit has the item in the cart it shows "on the way" here; tap Restocked once it arrives.
 const PANTRY_CATS = ['Staples', 'Dairy & eggs', 'Veg & fruit', 'Meat & fish', 'Spices', 'Snacks & drinks', 'Cleaning & other'];
 const PANTRY_UNITS = ['pcs', 'kg', 'g', 'L', 'ml', 'packs'];
 // [name, category, unit, usual amount]: offered by "Add common staples".
@@ -27,7 +27,7 @@ function expiryLabel(d) {
 
 function pantryRow(i, today) {
   const s = pantryStatus(i), d = daysUntil(i.expiry, today), cart = inCart(i) && s !== 'ok';
-  const chip = cart ? '<span class="chip">in cart</span>' : s === 'out' ? '<span class="chip open">out</span>' : s === 'low' ? '<span class="chip progress">low</span>' : '';
+  const chip = cart ? '<span class="chip">on the way</span>' : s === 'out' ? '<span class="chip open">out</span>' : s === 'low' ? '<span class="chip progress">low</span>' : '';
   const control = cart
     ? `<button class="primary sm" data-act="p-restock" data-id="${i.id}">Restocked</button>`
     : `<div class="stepper"><button data-act="p-dec" data-id="${i.id}" aria-label="Less of ${esc(i.name)}">−</button>
@@ -56,7 +56,7 @@ Screens.pantry = () => {
       <input id="pSearch" type="search" placeholder="Search the pantry" value="${esc(pantryFilter.q)}">
       ${cats.length > 1 ? `<div class="filters"><button class="fbtn${pantryFilter.cat ? '' : ' on'}" data-act="p-cat" data-id="">All</button>${cats.map(c => `<button class="fbtn${pantryFilter.cat === c ? ' on' : ''}" data-act="p-cat" data-id="${esc(c)}">${esc(c)}</button>`).join('')}</div>` : ''}
       <div id="pList">${pantryList()}</div>
-      <p class="hint center">Items running low are added to your Groceries list automatically.</p>`
+      <p class="hint center">Recipes skip what you have in stock. Items running low show up as a reminder on the Groceries screen.</p>`
       : `<div class="empty"><strong>Your pantry is empty</strong><p>Track what you have at home. Anything running low lands on the grocery list, and recipes tell you what's already in stock.</p>
           <button class="primary" data-act="p-staples">Add common staples</button><br><br><button class="ghost" data-act="p-new">Add an item</button></div>`}
   </div>`;
@@ -113,7 +113,7 @@ function bumpPantry(id, dir) {
   const next = { ...i, qty, ts: Date.now() };
   Sync.put('p', id, next);
   const after = pantryStatus(next);
-  if (dir < 0 && after !== before && after !== 'ok') toast(after === 'out' ? `Out of ${i.name}. It's on your grocery list.` : `${i.name} is running low. Added to your grocery list.`);
+  if (dir < 0 && after !== before && after !== 'ok') toast(after === 'out' ? `Out of ${i.name}.` : `${i.name} is running low.`);
   refresh();
 }
 Acts['p-inc'] = id => bumpPantry(id, 1);

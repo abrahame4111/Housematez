@@ -102,6 +102,7 @@ Screens.expenses = () => {
   const summary = mine === 0 ? 'You\'re all settled up' : mine > 0 ? `You are owed ${money(mine)}` : `You owe ${money(-mine)}`;
   return sub('Expenses', `<button class="primary sm" data-act="e-new">${icon('plus', 16)} Add</button>`) + `<div class="stack">
     <div class="card hero ${mine < 0 ? 'neg' : mine > 0 ? 'pos' : ''}"><small class="muted">Your balance</small><h2>${summary}</h2></div>
+    ${groceryCard()}
     ${debts.length ? `<div class="card"><h3>Who owes whom</h3>${debts.map(d => `<div class="row">${avatar(d.from)}<div class="grow"><strong>${esc(nameOf(d.from))}</strong> owes <strong>${esc(nameOf(d.to))}</strong></div>
       <b>${money(d.amount)}</b>${d.from === UID ? `<button class="primary sm" data-act="e-settle" data-id="${d.to}" data-amt="${d.amount}">Settle</button>` : ''}</div>`).join('')}</div>` : ''}
     ${list.length ? `<div class="card"><h3>History</h3>${list.map(e => e.kind === 'settle'

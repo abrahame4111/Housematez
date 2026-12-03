@@ -1,31 +1,24 @@
-// Grocery list for the planned week, and the Blinkit hand-off (Android app only).
+// Grocery list for the planned week, and the hand-off to guided shopping (grocery.js).
 
-// Combines every planned meal in the shown week; the same ingredient from several meals shows once.
-// Items already added to the Blinkit cart ("bought") are hidden.
-function groceries() {
-  const map = new Map();
-  DAYS.forEach((d, i) => SLOTS.forEach(slot => {
-    const m = state.meals[key(i, slot)];
-    m?.recipe?.ingredients.forEach(ing => {
-      const id = ing.item.toLowerCase();
-      if (!map.has(id)) map.set(id, { id, item: ing.item, qtys: [], from: [] });
-      const e = map.get(id);
-      if (ing.qty) e.qtys.push(ing.qty);
-      e.from.push(`${d} ${slot}`);
-    });
-  }));
-  // Pantry items that are out or running low belong on the list too (merged with a matching recipe ingredient).
-  pantryItems().forEach(p => {
-    const s = pantryStatus(p); if (s === 'ok') return;
-    const label = `Pantry: ${s}`, hit = [...map.values()].find(e => pantryMatch([p], e.item));
-    if (hit) { hit.from.push(label); return; }
-    map.set(p.name.toLowerCase(), { id: p.name.toLowerCase(), item: p.name, qtys: [], from: [label] });
-  });
-  const stocked = pantryItems().filter(p => pantryStatus(p) === 'ok');
-  const list = [...map.values()].filter(g => !state.bought[g.id]);
-  list.forEach(g => { g.cover = pantryMatch(stocked, g.item); });   // already in stock: shown with a badge, not ticked by default
-  return list.sort((a, b) => (!!a.cover - !!b.cover) || a.item.localeCompare(b.item));
+// Which days the list covers: indexes into the planner's week. Starts as today (or the planner's selected day).
+const shopDays = new Set();
+function todayIndex() {
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const i = Math.round((t - weekStart) / 864e5);
+  return i >= 0 && i < 7 ? i : -1;
 }
+function activeShopDays() {
+  if (!shopDays.size) shopDays.add(todayIndex() >= 0 ? todayIndex() : selected);
+  return [...shopDays].sort((x, y) => x - y);
+}
+
+/** What to buy for the meals on the chosen days, minus what's in stock: {need, have}. */
+function shopNeeds() {
+  const meals = [];
+  activeShopDays().forEach(i => SLOTS.forEach(slot => meals.push({ label: `${DAYS[i]} ${slot}`, recipe: state.meals[key(i, slot)]?.recipe })));
+  return groceryNeeds(meals, pantryItems().filter(p => pantryStatus(p) === 'ok'), state.bought);
+}
+const groceries = () => shopNeeds().need;
 
 const ticked = () => groceries().filter(g => state.checked[g.id]);
 function updateBadge() {
@@ -33,68 +26,62 @@ function updateBadge() {
   if (b) { b.textContent = n; b.hidden = !n; }
 }
 
+function dayWords() {
+  const t = todayIndex();
+  return activeShopDays().map(i => (i === t ? 'today' : DAYS[i])).join(', ');
+}
+
+function renderShopDays() {
+  const active = activeShopDays(), box = $('#shopDays');
+  box.innerHTML = DAYS.map((d, i) => {
+    const n = SLOTS.filter(s => state.meals[key(i, s)]).length;
+    return `<button class="day${active.includes(i) ? ' active' : ''}" data-i="${i}" aria-pressed="${active.includes(i)}">${d}<small>${dateOf(i).getDate()}</small><span class="dot">${'●'.repeat(n) || '&nbsp;'}</span></button>`;
+  }).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => {      // tap to add or remove a day; at least one stays selected
+    const i = +b.dataset.i;
+    if (shopDays.has(i) && shopDays.size > 1) shopDays.delete(i); else shopDays.add(i);
+    renderShop();
+  });
+}
+
 function renderShop() {
-  const list = groceries();
-  const box = $('#shopList');
-  box.innerHTML = list.length ? '' : empty('Nothing to buy', 'Plan some meals, or tap "Show bought again".');
-  list.forEach(g => {
+  renderShopDays();
+  const { need, have } = shopNeeds(), box = $('#shopList'), words = dayWords();
+  const planned = activeShopDays().some(i => SLOTS.some(s => state.meals[key(i, s)]?.recipe));
+  $('#shopFor').textContent = `Ingredients for the meals ${words === 'today' ? 'today' : 'on ' + words}, minus what's in your pantry.`;
+  box.innerHTML = need.length ? '' : !planned
+    ? `<div class="empty"><strong>No meals planned for ${esc(words)}</strong><p>Plan a meal to see what you need to buy.</p><button class="primary" id="goPlan">Plan meals</button></div>`
+    : empty('You have it all 🎉', `Everything for ${words} is in your pantry, or already added.`);
+  $('#goPlan')?.addEventListener('click', () => go('plan'));
+  need.forEach(g => {
     const row = document.createElement('label'); row.className = 'item';
     row.innerHTML = `<input type="checkbox" ${state.checked[g.id] ? 'checked' : ''}>
-      <span class="grow">${esc(g.item)} ${g.cover ? '<span class="chip">in pantry</span>' : ''} <small class="muted">${esc(g.qtys.join(' + '))}</small></span>
-      <span class="src">${esc(g.from.join(', '))}</span>
-      ${window.Android ? '' : '<button type="button" class="ghost sm bought-btn">Bought</button>'}`;
-    row.querySelector('input').onchange = e => { state.checked[g.id] = e.target.checked; save(); Sync.pushChecked(g.id); updateBadge(); };
-    // Outside the Android app nothing detects what was added to the cart, so the user marks items bought by hand.
-    const bb = row.querySelector('.bought-btn');
-    if (bb) bb.onclick = e => { e.preventDefault(); markBought([g]); };
+      <span class="grow">${esc(g.item)} <small class="muted">${esc(g.qtys.join(' + '))}</small></span>
+      <span class="src">${esc(g.from.join(', '))}</span>`;
+    row.querySelector('input').onchange = e => { state.checked[g.id] = e.target.checked; save(); Sync.pushChecked(g.id); updateBadge(); renderCompare(); };
     box.append(row);
   });
+  const stocked = [...new Set(have.map(h => h.pantry))];
+  $('#pantryNote').innerHTML = (stocked.length ? `In your pantry, so not listed: ${esc(stocked.join(', '))}.` : '')
+    + (lowCount() ? ` ${lowCount()} pantry item${lowCount() > 1 ? 's are' : ' is'} running low. <button class="link" id="goPantry">See the pantry</button>` : '');
+  $('#goPantry')?.addEventListener('click', () => go('pantry'));
   updateBadge();
+  renderCompare();
 }
 
-// ---------- delivery hand-off ----------
-// Blinkit has no public "add to cart" API, so outside the Android app we open its search page per item.
-const blinkitUrl = q => `https://blinkit.com/s/?q=${encodeURIComponent(q)}`;
-function order() {
-  const items = ticked();
-  if (!items.length) return alert('Tick at least one item first.');
-  // Inside the Android app: hand the list to the accessibility service, which adds items itself.
-  if (window.Android?.order) return window.Android.order('blinkit', JSON.stringify(items.map(g => g.item)));
-  $('#orderLinks').innerHTML = items.map(g => `<a href="${blinkitUrl(g.item)}" target="_blank" rel="noopener">${esc(g.item)}</a>`).join('');
-  // Browsers usually allow only the first popup; the links above cover the rest.
-  items.forEach(g => window.open(blinkitUrl(g.item), '_blank', 'noopener'));
-}
-
-// Hides items from the shared list (same effect as the Android app's cart result).
-function markBought(items) {
-  items.forEach(g => {
-    state.bought[g.id] = true; Sync.pushBought(g.id);
-    state.checked[g.id] = false; Sync.pushChecked(g.id);
-  });
-  save(); renderShop();
-  toast(items.length === 1 ? `${items[0].item} marked bought` : `${items.length} items marked bought`);
-}
-$('#markBought').onclick = () => {
-  const items = ticked();
-  if (!items.length) return toast('Tick the items you bought first');
-  markBought(items);
+// ---------- shop smart: guided flow (grocery.js), share, tidy-up buttons ----------
+$('#startShop').onclick = startShopping;
+$('#shareList').onclick = () => {
+  if (!ticked().length) return toast('Tick some items first.');
+  const text = 'Grocery list 🛒\n' + ticked().map(g => `- ${g.item}`).join('\n');
+  if (window.Android?.share) return window.Android.share(text);
+  if (navigator.share) return navigator.share({ text }).catch(() => {});
+  copyText(text); toast('List copied');
 };
-$('#copyTicked').onclick = () => {
-  const items = ticked();
-  if (!items.length) return toast('Tick at least one item first');
-  copyText(items.map(g => g.item).join('\n')); toast('Ticked items copied');
-};
-if (window.Android) { $('#markBought').hidden = true; $('#copyTicked').hidden = true; }
-
-$('#selectAll').onclick = () => { groceries().filter(g => !g.cover).forEach(g => { state.checked[g.id] = true; Sync.pushChecked(g.id); }); save(); renderShop(); };
+$('#selectAll').onclick = () => { groceries().forEach(g => { state.checked[g.id] = true; Sync.pushChecked(g.id); }); save(); renderShop(); };
 $('#clearAll').onclick = () => { const ids = Object.keys(state.checked); state.checked = {}; save(); ids.forEach(id => Sync.pushChecked(id)); renderShop(); };
 $('#copyList').onclick = () => { copyText(ticked().map(g => `- ${g.item}`).join('\n')); toast('List copied'); };
 $('#resetBought').onclick = () => {
   Object.keys(state.bought).filter(id => state.bought[id]).forEach(id => { state.bought[id] = false; Sync.pushBought(id); });
   save(); renderShop();
-};
-$('#openBlinkit').onclick = order;
-$('#payNow').onclick = () => {
-  if (window.Android?.pay) return window.Android.pay('blinkit');
-  alert('Pay now only works in the Android app. Open the cart in Blinkit yourself.');
 };

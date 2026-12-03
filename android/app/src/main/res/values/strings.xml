@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="service_description">MyHome reads the Blinkit screens only while you press Order or Pay now, to tap ADD on each grocery item and open the cart. It never taps Pay or Place order.</string>
+    <string name="app_name">MyHome</string>
 </resources>

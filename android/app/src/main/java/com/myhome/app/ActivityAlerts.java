@@ -39,7 +39,7 @@ final class ActivityAlerts {
     static final String CHANNEL = "activity";
     private static final int JOB_ID = 1001;
     private static final String PREFS = "myhome";
-    private static final String TYPES = "mtnegipku";
+    private static final String TYPES = "mtnegipksu";
     private static final Map<String, String> SCREEN = new HashMap<>();
 
     static {
@@ -50,6 +50,7 @@ final class ActivityAlerts {
         SCREEN.put("g", "guests");
         SCREEN.put("i", "issues");
         SCREEN.put("p", "pantry");
+        SCREEN.put("s", "help");
         SCREEN.put("k", "home");
         SCREEN.put("u", "members");
     }
@@ -178,6 +179,12 @@ final class ActivityAlerts {
                 }
                 if (type.equals("g")) v.put("when", o.has("date") ? whenWord(o.optString("date")) : "");
                 if (type.equals("t") && me.equals(o.optString("assignee"))) key = "t_mine";
+                if (type.equals("s")) {                            // home-help booking: "today 5:00 pm" or ASAP
+                    String when = o.optBoolean("asap") ? "ASAP"
+                            : (o.has("date") ? whenWord(o.optString("date")) : "") + (o.optString("time").isEmpty() ? "" : " " + time12(o.optString("time")));
+                    v.put("when", when);
+                    if (me.equals(o.optString("door"))) key = "s_mine";
+                }
             }
         }
         JSONObject t = tpl.optJSONObject(key);
@@ -239,6 +246,17 @@ final class ActivityAlerts {
 
     private static String money(double d) {
         return d == Math.rint(d) ? "₹" + (long) d : String.format(Locale.US, "₹%.2f", d);
+    }
+
+    /** "17:05" -> "5:05 pm" */
+    private static String time12(String hm) {
+        try {
+            String[] p = hm.split(":");
+            int h = Integer.parseInt(p[0]), m = Integer.parseInt(p[1]);
+            return String.format(Locale.US, "%d:%02d %s", h % 12 == 0 ? 12 : h % 12, m, h < 12 ? "am" : "pm");
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private static String whenWord(String ymd) {

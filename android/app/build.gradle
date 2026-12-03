@@ -2,6 +2,15 @@ plugins {
     id 'com.android.application'
 }
 
+// Release signing: put your upload key details in android/keystore.properties (git-ignored), never in the repo:
+//   storeFile=C:/path/to/upload-keystore.jks
+//   storePassword=...
+//   keyAlias=...
+//   keyPassword=...
+def keystoreFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProps.load(it) }
+
 android {
     namespace 'com.myhome.app'
     compileSdk 35
@@ -10,13 +19,33 @@ android {
         applicationId 'com.myhome.app'
         minSdk 26
         targetSdk 35
-        versionCode 1
-        versionName '0.1'
+        versionCode 2
+        versionName '0.4'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
+    signingConfigs {
+        release {
+            if (keystoreFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true          // R8 shrinks and obfuscates the Java code
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (keystoreFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+
     // The web app in ../web is bundled as the app's assets, so one codebase serves browser and phone.
     sourceSets.main.assets.srcDirs = ['../../web']
 }

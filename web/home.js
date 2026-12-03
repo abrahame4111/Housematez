@@ -185,7 +185,7 @@ Screens.home = () => {
     ['expenses', 'wallet', 'Expenses', mine ? (mine > 0 ? `+${money(mine)}` : `−${money(-mine)}`) : ''],
     ['guests', 'door', 'Guests', guests ? `${guests} today` : ''],
     ['issues', 'alert', 'Issues', issues ? `${issues} open` : ''],
-    ['members', 'users', 'Group', String(activeMembers().length)],
+    ['help', 'sparkle', 'Home help', helpActive().length ? `${helpActive().length} upcoming` : ''],   // Group lives in the tab bar
   ];
   const n0 = notices[0];
   return `<div class="stack">
@@ -199,6 +199,7 @@ Screens.home = () => {
         ${mine.length ? `<small class="muted">🥇 ${mine.length} gold day${mine.length > 1 ? 's' : ''}${streak > 1 ? ` · 🔥 ${streak}-day streak` : ''}</small>` : ''}</div></div>`;
     })()}
     ${myMember() && !myMember().ek ? `<button class="banner" data-act="m-login">${icon('users', 20)}<span>Add an email so you can sign back in on a new phone</span><b>Set up</b></button>` : ''}
+    ${nextVisitCard()}
     ${pend ? `<button class="banner" data-act="open" data-id="members">${icon('users', 20)}<span>${pend} join request${pend > 1 ? 's' : ''} waiting</span><b>Review</b></button>` : ''}
     <div class="grid">${tiles.map(t => `<button class="tile" data-act="open" data-id="${t[0]}">${icon(t[1], 26)}<strong>${t[2]}</strong><small>${esc(t[3]) || '&nbsp;'}</small></button>`).join('')}</div>
     <div class="card"><div class="between"><h3>Today's meals</h3><button class="link" data-act="open" data-id="plan">Plan</button></div>
@@ -255,6 +256,7 @@ Screens.members = () => {
     <div class="card"><div class="between"><h3>Sign-in</h3><button class="ghost sm" data-act="m-login">${myMember()?.ek ? 'Change' : 'Set up'}</button></div>
       <p class="muted">${myMember()?.ek ? `Email sign-in is on${state.email ? ' (' + esc(state.email) + ')' : ''}. Use Sign in on a new phone with the home code.` : 'Add an email and password so you can get back into this home on a new phone or after reinstalling.'}</p>
       <button class="ghost block" data-act="h-signout">Sign out of this phone</button></div>
+    <div class="card"><div class="between"><div><h3>Privacy &amp; data</h3><p class="muted">What MyHome keeps, and deleting your data.</p></div><button class="ghost sm" data-act="pv-open">Open</button></div></div>
     <button class="danger block" data-act="h-leave">Leave home</button>
   </div>`;
 };

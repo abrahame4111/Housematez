@@ -3,8 +3,8 @@
 //   uses the same templates and rules, sent over by Act.sync() below.
 // Rule: only NEW records by other people; never your own; the first sync only sets the baseline.
 
-const ACT_TYPES = { m: 'Meals', t: 'Chores', n: 'Notices', e: 'Expenses', g: 'Guests', i: 'Issues', p: 'Pantry', k: 'Gold medals', u: 'Members' };
-const ACT_SCREEN = { m: 'plan', t: 'chores', n: 'notices', e: 'expenses', g: 'guests', i: 'issues', p: 'pantry', k: 'home', u: 'members' };
+const ACT_TYPES = { m: 'Meals', t: 'Chores', n: 'Notices', e: 'Expenses', g: 'Guests', i: 'Issues', p: 'Pantry', s: 'Home help', k: 'Gold medals', u: 'Members' };
+const ACT_SCREEN = { m: 'plan', t: 'chores', n: 'notices', e: 'expenses', g: 'guests', i: 'issues', p: 'pantry', s: 'help', k: 'home', u: 'members' };
 
 // Placeholders: {who} {title} {slot} {when} {amount} {home}. Keep these short and punchy.
 const ACT_TEMPLATES = {
@@ -17,11 +17,14 @@ const ACT_TEMPLATES = {
   g: { title: '🚪 {who} has a guest coming', body: '{title} · {when}' },
   i: { title: '🔧 {who} raised an issue', body: '{title}. Anyone free to fix?' },
   p: { title: '🥫 {who} stocked the pantry', body: '{title} is in!' },
+  s: { title: '🧽 {who} booked {title}', body: '{when}. Someone needs to be home! 🚪' },
+  s_mine: { title: '🚪 You\'re on door duty', body: '{who} booked {title} · {when}' },
   k: { title: '🥇 {who} won today\'s gold', body: 'Every chore done. Your turn? 😎' },
   u_pending: { title: '🙋 {who} wants to join', body: 'Tap to review the request.' },
   u_in: { title: '🎉 You\'re in!', body: 'Welcome to {home}.' },
 };
 
+const fmt12 = typeof time12 === 'function' ? time12 : require('./logic.js').time12;   // page: from logic.js; Node tests: required
 const fillTpl = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 /** Same as Java's String.hashCode, so the app and the background check agree on "has this changed". */
 const javaHash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (Math.imul(31, h) + s.charCodeAt(i)) | 0; return String(h); };
@@ -56,6 +59,10 @@ function describeEvent(field, value, isNew, ctx) {
   const v = { who: name(by), title: o.title || o.name || '', amount: o.amount !== undefined ? actMoney(o.amount) : '' };
   if (type === 'e') { if (o.kind === 'settle') { v.who = name(o.from); return pick('e_settle', v); } return pick('e', v); }
   if (type === 'g') v.when = o.date ? whenWord(o.date, ctx.today) : '';
+  if (type === 's') {
+    v.when = o.asap ? 'ASAP' : (o.date ? whenWord(o.date, ctx.today) : '') + (o.time ? ' ' + fmt12(o.time) : '');
+    return pick(o.door === ctx.me ? 's_mine' : 's', v);
+  }
   if (type === 't') return pick(o.assignee === ctx.me ? 't_mine' : 't', v);
   return pick(type, v);
 }

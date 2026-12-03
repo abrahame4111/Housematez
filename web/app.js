@@ -1,6 +1,6 @@
 // Router and boot. Screens live in home.js / modules.js; planner in meals.js; groceries in shop.js.
 let view = 'home';
-const TAB_OF = { home: 'home', notices: 'home', chores: 'home', expenses: 'home', guests: 'home', issues: 'home', plan: 'home', shop: 'home', pantry: 'pantry', members: 'members' };
+const TAB_OF = { home: 'home', notices: 'home', chores: 'home', expenses: 'home', guests: 'home', issues: 'home', plan: 'home', shop: 'home', pantry: 'pantry', help: 'home', shopflow: 'home', privacy: 'members', members: 'members' };
 const TITLES = { home: 'Home', pantry: 'Pantry', members: 'Group' };
 
 function go(v) { view = v; render(); window.scrollTo(0, 0); }
@@ -47,6 +47,8 @@ window.handleBack = () => {
   if (!$('#medal').hidden) { closeMedal(); return true; }
   if (sheetOpen()) { closeSheet(); return true; }
   if (gate()) return false;
+  if (view === 'shopflow') { go('shop'); return true; }
+  if (view === 'privacy') { go('members'); return true; }
   if (view !== 'home') { go('home'); return true; }
   return false;
 };
@@ -65,15 +67,6 @@ function joinFromInvite(code) {
 
 function checkNative() {
   const A = window.Android; if (!A) return;
-  const res = A.takeResult && A.takeResult();
-  if (res) {
-    JSON.parse(res).forEach(name => {            // hide what Blinkit added from the shared list
-      const id = name.toLowerCase();
-      state.bought[id] = true; Sync.pushBought(id);
-      state.checked[id] = false; Sync.pushChecked(id);
-    });
-    save(); refresh();
-  }
   const inv = A.takeInvite && A.takeInvite();
   if (inv) joinFromInvite(inv);
   const open = A.takeOpen && A.takeOpen();   // tapped a reminder notification

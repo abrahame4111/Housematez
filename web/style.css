@@ -159,7 +159,6 @@ legend{color:var(--mute);font-size:.9rem;padding:0 6px}
 .order .block+.block{margin-top:8px}
 .bought-btn{flex:none}
 .order h3:not(:first-child){margin-top:16px}
-#orderLinks a{display:inline-block;margin:6px 8px 0 0;color:var(--accent)}
 
 /* swipe to complete + celebration */
 .hint.center{text-align:center;margin:-4px 0 0}
@@ -235,3 +234,32 @@ h1{color:var(--accent-deep)}
 /* optional sign-in fields on the create/join forms */
 .optional{margin:12px 0;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
 .optional summary{cursor:pointer;color:var(--mute);font-size:.9rem;padding:4px 0}
+
+/* home help */
+.sec{margin:6px 0 -4px;color:var(--mute);font-size:.8rem;text-transform:uppercase;letter-spacing:.05em}
+.emo{font-size:1.6rem;line-height:1}
+.grid.svc .tile{color:var(--ink)}
+.facts{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.88rem;margin:6px 0}
+.note{background:var(--bg);border-radius:10px;padding:8px 10px;margin:8px 0 0;font-size:.9rem}
+.booking .between h3{margin:0}
+.banner.visit{background:var(--card);border-color:var(--line);color:var(--ink);box-shadow:var(--shadow)}
+.banner.visit>span:nth-child(2){flex:1}
+.banner.visit b{color:var(--accent)}
+
+/* guided shopping + grocery spend */
+.card.flow h2{font-size:1.6rem;margin-bottom:6px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.callout{background:var(--bg);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:.92rem}
+.callout.good{background:var(--accent-soft);color:var(--ink)}
+.bar.warn i{background:linear-gradient(90deg,var(--gold),var(--gold-deep))}
+.bar.over i{background:var(--danger)}
+.card.hero .emo{font-size:2.2rem}
+button[disabled]{opacity:.45;cursor:default}
+
+ul.plain{margin:6px 0 0;padding-left:20px}
+ul.plain li{margin:3px 0}
+
+/* groceries: day chips */
+#view-shop .days{margin-bottom:8px}
+#pantryNote{margin-top:10px}
+#pantryNote .link{padding:0 2px}
