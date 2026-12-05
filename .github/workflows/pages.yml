@@ -1,4 +1,4 @@
-# Publishes the landing page in site/ (plus the privacy policy from web/) to GitHub Pages at myhome.live.
+# Publishes the landing page in site/ (plus the privacy policy from web/) to GitHub Pages at housematez.live.
 name: Publish site
 on:
   push:
