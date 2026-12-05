@@ -1,9 +1,9 @@
-# Publishes the landing page in site/ (plus the privacy policy from web/) to GitHub Pages at housematez.live.
+# Builds the website in website/ (React + Vite), adds the privacy policy from web/, and publishes it to GitHub Pages at housematez.live.
 name: Publish site
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'web/privacy.html', 'web/icon-192.png', '.github/workflows/pages.yml']
+    paths: ['website/**', 'web/privacy.html', 'web/icon-192.png', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,13 +20,21 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - name: Add the privacy policy and icon (single source of truth lives in web/)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - name: Build the site
+        working-directory: website
         run: |
-          cp web/privacy.html site/privacy.html
-          cp web/icon-192.png site/icon.png
+          npm ci
+          npm run build
+      - name: Add the privacy policy (single source of truth lives in web/)
+        run: cp web/privacy.html website/dist/privacy.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: website/dist
       - id: deployment
         uses: actions/deploy-pages@v4
