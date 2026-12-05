@@ -276,3 +276,24 @@ ul.plain li{margin:3px 0}
 .danger.solid{background:var(--danger);color:#fff;border-color:var(--danger)}
 @keyframes dlgpop{from{transform:scale(.9) translateY(10px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.dialog-card{animation:none}}
+
+/* several dishes per meal */
+.meal>.between{margin-bottom:4px}
+.meal>.between h3{margin:0}
+.dish{padding:10px 0;border-top:1px solid var(--line)}
+.dish .between strong{font-size:1.02rem}
+.dish .rm{padding:4px 8px;font-size:1.1rem}
+.meal>.row{margin-top:10px}
+details.ing-list{margin-top:6px}
+details.ing-list summary{cursor:pointer;color:var(--accent);font-size:.9rem;font-weight:600}
+
+/* record a purchase */
+.choice{display:flex;gap:14px;align-items:center;text-align:left;width:100%;cursor:pointer;border:0;font:inherit;color:inherit}
+.choice b{display:block}.choice small{display:block;margin-top:2px}.choice .emo{font-size:1.8rem}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line,rgba(0,0,0,.08));font:inherit;color:inherit;text-align:left}
+.card .line:last-child{border-bottom:0}
+button.line{cursor:pointer}
+
+/* dish header: recipe button and remove sit together on the right */
+.dish-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.recipe-btn{display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:.85rem;font-weight:700;text-decoration:none;white-space:nowrap}

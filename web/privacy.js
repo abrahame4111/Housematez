@@ -12,7 +12,7 @@ Screens.privacy = () => sub('Privacy & data').replace('data-act="back"', 'data-a
   <div class="card"><h3>Only on this phone</h3>
     <ul class="plain"><li>Your reminder and alert settings</li><li>The sign-in that keeps you logged in</li></ul></div>
   <div class="card"><h3>Never collected</h3>
-    <ul class="plain"><li>Your contacts, location, photos or microphone</li><li>Payment details or ID documents</li><li>Advertising or tracking data. Nothing is sold.</li></ul>
+    <ul class="plain"><li>Your contacts, location or microphone. A receipt you pick is read on your phone and is never uploaded or kept; only the items and prices you confirm are saved.</li><li>Payment details or ID documents</li><li>Advertising or tracking data. Nothing is sold.</li></ul>
     <p class="hint">When you search a recipe, the words you type go to the free TheMealDB service. When you tap "Search in Blinkit" or "Search in Zepto", the item name goes to that shop's website.</p></div>
   ${PRIVACY_URL ? `<button class="ghost block" data-act="pv-policy">Read the full privacy policy</button>` : ''}
   <div class="card"><h3>Delete my account and data</h3>

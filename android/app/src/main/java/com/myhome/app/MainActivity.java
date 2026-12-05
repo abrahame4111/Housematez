@@ -65,6 +65,21 @@ public class MainActivity extends Activity {
         });
     }
 
+    private static final int PICK_RECEIPT = 41;
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != PICK_RECEIPT) return;
+        if (res != RESULT_OK || data == null || data.getData() == null) { receiptResult("", "cancelled"); return; }
+        ReceiptScanner.scan(getContentResolver(), data.getData(), this::receiptResult);
+    }
+
+    private void receiptResult(String text, String error) {
+        String js = "window.onReceiptScan && window.onReceiptScan(" + org.json.JSONObject.quote(text) + "," + org.json.JSONObject.quote(error) + ")";
+        runOnUiThread(() -> web.evaluateJavascript(js, null));
+    }
+
     /** Called from the web app (window.Android.*). Runs on a binder thread. */
     private class Bridge {
         @JavascriptInterface
@@ -72,6 +87,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String takeOpen() { String r = pendingOpen; pendingOpen = null; return r; }
+
+        /** "0.4 · Build 4+ · d27722c · 5 Dec 12:16": stamped by the build itself (see android/app/build.gradle). */
+        @JavascriptInterface
+        public String appVersion() { return BuildConfig.VERSION_NAME + " · " + BuildConfig.BUILD_LABEL; }
 
         /** Opens a web link the person tapped (e.g. a shop's search page). Only https links are allowed. */
         @JavascriptInterface
@@ -128,6 +147,16 @@ public class MainActivity extends Activity {
                         && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                     requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7);
                 }
+            });
+        }
+
+        /** Lets the person pick a receipt (photo, screenshot or PDF); it is read on the phone and the text goes to window.onReceiptScan. */
+        @JavascriptInterface
+        public void scanReceipt() {
+            runOnUiThread(() -> {
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                        .putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "application/pdf"});
+                try { startActivityForResult(pick, PICK_RECEIPT); } catch (Exception e) { receiptResult("", "No file picker is available on this phone."); }
             });
         }
 

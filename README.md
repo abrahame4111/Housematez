@@ -15,7 +15,7 @@ MyHome-debug.apk   ready-to-install debug build
 |---|---|
 | Bottom bar | **Home**, **Pantry**, **Group**. Meals and Groceries open from tiles on Home |
 | **Home** | Dashboard: today's meals, groceries to buy, latest notice, balance, join requests for admins, and shortcuts to the services below |
-| **Meals** | Mon–Sun planner, 3 meals a day, 56 bundled recipes + TheMealDB, ingredient list |
+| **Meals** | Mon–Sun planner, 3 meals a day with as many dishes as you like in each, 56 bundled recipes + TheMealDB, ingredient list |
 | **Pantry** (tab) | Shared stock list with +/- steppers, categories, search, expiry dates. Groceries leaves out whatever a recipe needs that you already have in stock, and reminds you what's running low; "in cart" then **Restocked** closes the loop with Blinkit |
 | Activity alerts | Snappy pings when roommates add a meal, chore, notice, expense, guest, issue or pantry item ("🧹 Shravan added a chore"). Toast when the app is open; a background check about every 15 minutes when it's closed (true instant push needs a server). Choose which kinds in Group → Activity alerts |
 | Home help | Housemaid-style services (dishwashing, mopping, bathrooms, laundry...). Share a request with the flat, open the **Snabbit** app with the details copied, then record the booking: door duty (who lets them in), price and an automatic cost split in Expenses, a reminder 30 min before, and a rating for next time. MyHome can't place the booking itself: Snabbit has no public API |

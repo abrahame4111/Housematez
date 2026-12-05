@@ -15,8 +15,8 @@ function activeShopDays() {
 /** What to buy for the meals on the chosen days, minus what's in stock: {need, have}. */
 function shopNeeds() {
   const meals = [];
-  activeShopDays().forEach(i => SLOTS.forEach(slot => meals.push({ label: `${DAYS[i]} ${slot}`, recipe: state.meals[key(i, slot)]?.recipe })));
-  return groceryNeeds(meals, pantryItems().filter(p => pantryStatus(p) === 'ok'), state.bought);
+  activeShopDays().forEach(i => SLOTS.forEach(slot => dishesAt(i, slot).forEach(({ m }) => meals.push({ label: `${DAYS[i]} ${slot}`, recipe: m.recipe }))));
+  return groceryNeeds(meals, pantryItems().filter(p => pantryStatus(p) === 'ok'), boughtNow());
 }
 const groceries = () => shopNeeds().need;
 
@@ -34,7 +34,7 @@ function dayWords() {
 function renderShopDays() {
   const active = activeShopDays(), box = $('#shopDays');
   box.innerHTML = DAYS.map((d, i) => {
-    const n = SLOTS.filter(s => state.meals[key(i, s)]).length;
+    const n = SLOTS.filter(s => dishesAt(i, s).length).length;
     return `<button class="day${active.includes(i) ? ' active' : ''}" data-i="${i}" aria-pressed="${active.includes(i)}">${d}<small>${dateOf(i).getDate()}</small><span class="dot">${'●'.repeat(n) || '&nbsp;'}</span></button>`;
   }).join('');
   box.querySelectorAll('button').forEach(b => b.onclick = () => {      // tap to add or remove a day; at least one stays selected
@@ -47,7 +47,7 @@ function renderShopDays() {
 function renderShop() {
   renderShopDays();
   const { need, have } = shopNeeds(), box = $('#shopList'), words = dayWords();
-  const planned = activeShopDays().some(i => SLOTS.some(s => state.meals[key(i, s)]?.recipe));
+  const planned = activeShopDays().some(i => SLOTS.some(s => dishesAt(i, s).some(({ m }) => m.recipe)));
   $('#shopFor').textContent = `Ingredients for the meals ${words === 'today' ? 'today' : 'on ' + words}, minus what's in your pantry.`;
   box.innerHTML = need.length ? '' : !planned
     ? `<div class="empty"><strong>No meals planned for ${esc(words)}</strong><p>Plan a meal to see what you need to buy.</p><button class="primary" id="goPlan">Plan meals</button></div>`
@@ -70,18 +70,12 @@ function renderShop() {
 }
 
 // ---------- shop smart: guided flow (grocery.js), share, tidy-up buttons ----------
-$('#startShop').onclick = startShopping;
+$('#uploadReceipt').onclick = () => Acts['rec-open']();
+$('#startShop').onclick = () => startShopping();   // looked up when tapped: grocery.js loads after this file
 $('#shareList').onclick = () => {
   if (!ticked().length) return toast('Tick some items first.');
   const text = 'Grocery list 🛒\n' + ticked().map(g => `- ${g.item}`).join('\n');
   if (window.Android?.share) return window.Android.share(text);
   if (navigator.share) return navigator.share({ text }).catch(() => {});
   copyText(text); toast('List copied');
-};
-$('#selectAll').onclick = () => { groceries().forEach(g => { state.checked[g.id] = true; Sync.pushChecked(g.id); }); save(); renderShop(); };
-$('#clearAll').onclick = () => { const ids = Object.keys(state.checked); state.checked = {}; save(); ids.forEach(id => Sync.pushChecked(id)); renderShop(); };
-$('#copyList').onclick = () => { copyText(ticked().map(g => `- ${g.item}`).join('\n')); toast('List copied'); };
-$('#resetBought').onclick = () => {
-  Object.keys(state.bought).filter(id => state.bought[id]).forEach(id => { state.bought[id] = false; Sync.pushBought(id); });
-  save(); renderShop();
 };

@@ -23,6 +23,12 @@ function load() {
 }
 let state = load();
 function save() { try { localStorage.setItem('myhome', JSON.stringify(state)); } catch { /* private mode */ } }
+// Items you've added while shopping carry the time you added them. They stay off the list for 36 hours, then come back
+// if a meal still needs them. (Older marks were just true/false and count as expired.)
+const BOUGHT_HOURS = 36;
+const isBought = id => Date.now() - (Number(state.bought[id]) || 0) < BOUGHT_HOURS * 36e5;
+const boughtNow = () => Object.fromEntries(Object.keys(state.bought).filter(isBought).map(id => [id, true]));
+
 function resetLocalPlan() {
   state.meals = {}; state.checked = {}; state.bought = {};
   COLS.forEach(c => { state.col[c] = {}; });

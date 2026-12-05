@@ -17,7 +17,7 @@ const pantryItems = () => Object.values(state.col.p);
 const pantryFilter = { q: '', cat: '' };
 const fmtQty = n => String(Math.round(Number(n) * 100) / 100);
 // Names added to the Blinkit cart that cover this item ("basmati rice" covers "Rice").
-const cartIds = i => Object.keys(state.bought).filter(id => state.bought[id] && pantryMatch([i], id));
+const cartIds = i => Object.keys(state.bought).filter(id => isBought(id) && pantryMatch([i], id));
 const inCart = i => cartIds(i).length > 0;
 const lowCount = () => pantryItems().filter(i => pantryStatus(i) !== 'ok').length;
 
@@ -123,7 +123,7 @@ Acts['p-restock'] = id => {                      // the Blinkit order arrived: f
   const i = state.col.p[id]; if (!i) return;
   Sync.put('p', id, { ...i, qty: Math.max(Number(i.usual) || 1, Number(i.qty) || 0), ts: Date.now() });
   cartIds(i).forEach(key => {
-    state.bought[key] = false; Sync.pushBought(key);
+    state.bought[key] = 0; Sync.pushBought(key);
     state.checked[key] = false; Sync.pushChecked(key);
   });
   save(); refresh(); toast(`${i.name} restocked 🙌`);

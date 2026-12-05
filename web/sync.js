@@ -21,7 +21,7 @@ const Sync = {
     try { localStorage.setItem('myhome-code', this.code); } catch { /* private mode */ }
   },
 
-  mealField: k => 'm_' + k.replace(/-/g, '').replace('|', '_'),
+  mealField: k => mealFieldName(k),
   slug: s => s.toLowerCase().replace(/[^a-z0-9]/g, '_'),
 
   /** One signed-in request: {ok, status, json}; error:true when the network failed. */
@@ -69,7 +69,7 @@ const Sync = {
     this.patch(this.mealField(k), m ? JSON.stringify({ k, ...m, loading: undefined, alternatives: undefined }) : '');
   },
   pushChecked(id) { this.patch('c_' + this.slug(id), JSON.stringify({ id, v: !!state.checked[id] })); },
-  pushBought(id) { this.patch('b_' + this.slug(id), JSON.stringify({ id, v: !!state.bought[id] })); },
+  pushBought(id) { this.patch('b_' + this.slug(id), JSON.stringify({ id, v: state.bought[id] || 0 })); },
 
   // ---- profile: remembers which home this account is in, so signing in on a new phone brings it back ----
   profileUrl() { return `${this.root()}/users/${UID}`; },

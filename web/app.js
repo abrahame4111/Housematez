@@ -1,6 +1,6 @@
 // Router and boot. Screens live in home.js / modules.js; planner in meals.js; groceries in shop.js.
 let view = 'home';
-const TAB_OF = { home: 'home', notices: 'home', chores: 'home', expenses: 'home', guests: 'home', issues: 'home', plan: 'home', shop: 'home', pantry: 'pantry', help: 'home', shopflow: 'home', privacy: 'members', members: 'members' };
+const TAB_OF = { home: 'home', notices: 'home', chores: 'home', expenses: 'home', guests: 'home', issues: 'home', plan: 'home', shop: 'home', pantry: 'pantry', help: 'home', shopflow: 'home', record: 'home', privacy: 'members', members: 'members' };
 const TITLES = { home: 'Home', pantry: 'Pantry', members: 'Group' };
 
 function go(v) { view = v; render(); window.scrollTo(0, 0); }
@@ -30,7 +30,15 @@ function render() {
   Rem.sync();   // keep the phone's chore reminders in step with the roster
   Act.sync();   // and tell the Android app what to watch for roommate activity
 }
-function refresh() { render(); }
+// Redrawing replaces the screen's contents, which can drop the scroll position to the top (a sync from a roommate
+// redraws it too). Keep the person where they were; only go() jumps to the top, on purpose.
+function refresh() {
+  const y = window.scrollY || document.documentElement?.scrollTop || 0;
+  const open = [...document.querySelectorAll('details')].map((d, i) => d.open ? i : -1).filter(i => i >= 0);   // e.g. a dish's ingredient list
+  render();
+  if (open.length) { const all = document.querySelectorAll('details'); open.forEach(i => { if (all[i]) all[i].open = true; }); }
+  if (y) window.scrollTo(0, y);
+}
 
 // Bottom tabs and every [data-act] button inside the dynamic screen.
 $('#tabs').innerHTML = [['home', 'home', 'Home'], ['pantry', 'pantry', 'Pantry'], ['members', 'users', 'Group']]

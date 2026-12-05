@@ -295,4 +295,18 @@ function authErrorText(code) {
 /** What changed about a member, for alerts: status, role and name (not the join date or other noise). */
 const memberCanon = m => `${m.status}|${m.role}|${m.name}`;
 
-if (typeof module !== 'undefined') module.exports = { toFs, fromFs, validEmail, checkCredentials, authErrorText, memberCanon, MIN_PW, groceryNeeds, round2, priceKey, monthOf, latestPrices, cheaperShop, basketCompare, grocerySummary, budgetStatus, visitAt, time12, pantryStatus, daysUntil, pantryMatch, pantryStep, medalStreak, searchRecipes, wordsOf, initials, money, splitPaise, balances, simplifyDebts, nextAssignee, canLeave, hashStr };
+// ---- meals: any number of dishes per day and slot ----
+/**
+ * Keys of every dish planned under `base` ("YYYY-MM-DD|Slot"), oldest first. A key is "base" (plans made when a slot held
+ * one dish) or "base|id". Another slot or day never matches, even when its name starts the same.
+ */
+function dishKeys(meals, base) {
+  return Object.keys(meals)
+    .filter(k => k === base || k.startsWith(base + '|'))
+    .sort((a, b) => (meals[a].ts || 0) - (meals[b].ts || 0) || a.localeCompare(b));
+}
+
+/** The record name a dish is stored under: no "-" or "|" so it is a valid field name, and unique per dish key. */
+const mealFieldName = k => 'm_' + k.replace(/-/g, '').replace(/\|/g, '_');
+
+if (typeof module !== 'undefined') module.exports = { dishKeys, mealFieldName, toFs, fromFs, validEmail, checkCredentials, authErrorText, memberCanon, MIN_PW, groceryNeeds, round2, priceKey, monthOf, latestPrices, cheaperShop, basketCompare, grocerySummary, budgetStatus, visitAt, time12, pantryStatus, daysUntil, pantryMatch, pantryStep, medalStreak, searchRecipes, wordsOf, initials, money, splitPaise, balances, simplifyDebts, nextAssignee, canLeave, hashStr };

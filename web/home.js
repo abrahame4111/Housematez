@@ -186,9 +186,9 @@ Screens.home = () => {
   const mine = (balances(Object.values(state.col.e))[UID] || 0) / 100;
   const guests = Object.values(state.col.g).filter(g => g.date === today && (g.status === 'expected' || g.status === 'arrived')).length;
   const issues = Object.values(state.col.i).filter(i => i.status !== 'resolved').length;
-  const meals = SLOTS.map(s => [s, state.meals[`${today}|${s}`]]).filter(([, m]) => m);
+  const meals = SLOTS.map(s => [s, dishesFor(today, s)]).filter(([, d]) => d.length);   // [slot, dishes]
   const toBuy = ticked().length;
-  const mealsToday = meals.length, lows = lowCount();
+  const mealsToday = meals.reduce((n, [, d]) => n + d.length, 0), lows = lowCount();
   const tiles = [
     ['plan', 'meals', 'Meals', mealsToday ? `${mealsToday} today` : ''],
     ['shop', 'cart', 'Groceries', toBuy ? `${toBuy} to buy` : ''],
@@ -215,7 +215,7 @@ Screens.home = () => {
     ${pend ? `<button class="banner" data-act="open" data-id="members">${icon('users', 20)}<span>${pend} join request${pend > 1 ? 's' : ''} waiting</span><b>Review</b></button>` : ''}
     <div class="grid">${tiles.map(t => `<button class="tile" data-act="open" data-id="${t[0]}">${icon(t[1], 26)}<strong>${t[2]}</strong><small>${esc(t[3]) || '&nbsp;'}</small></button>`).join('')}</div>
     <div class="card"><div class="between"><h3>Today's meals</h3><button class="link" data-act="open" data-id="plan">Plan</button></div>
-      ${meals.length ? meals.map(([s, m]) => `<div class="row"><span class="tag">${s}</span><span class="grow">${esc(m.recipe?.title || m.query)}</span></div>`).join('') : '<p class="muted">Nothing planned for today.</p>'}</div>
+      ${meals.length ? meals.map(([s, d]) => `<div class="row"><span class="tag">${s}</span><span class="grow">${d.map(({ m }) => esc(m.recipe?.title || m.query)).join(', ')}</span></div>`).join('') : '<p class="muted">Nothing planned for today.</p>'}</div>
     ${n0 ? `<div class="card"><div class="between"><h3>${n0.pinned ? '📌 ' : ''}${esc(n0.title)}</h3><button class="link" data-act="open" data-id="notices">All notices</button></div>
       ${n0.body ? `<p>${esc(n0.body.length > 140 ? n0.body.slice(0, 140) + '…' : n0.body)}</p>` : ''}<small class="muted">${esc(nameOf(n0.by))} · ${when(n0.ts)}</small></div>` : ''}
   </div>`;
@@ -269,6 +269,7 @@ Screens.members = () => {
       <div class="row2"><button class="ghost" data-act="a-pw">Change password</button><button class="ghost" data-act="h-signout">Sign out</button></div></div>
     <div class="card"><div class="between"><div><h3>Privacy &amp; data</h3><p class="muted">What MyHome keeps, and deleting your data.</p></div><button class="ghost sm" data-act="pv-open">Open</button></div></div>
     <button class="danger block" data-act="h-leave">Leave home</button>
+    <p class="hint center">MyHome ${esc(window.Android?.appVersion?.() || 'web')}</p>
   </div>`;
 };
 

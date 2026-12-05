@@ -11,6 +11,20 @@ def keystoreFile = rootProject.file('keystore.properties')
 def keystoreProps = new Properties()
 if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProps.load(it) }
 
+// The build identifies itself from git: its number is how many commits are on main, "+" means uncommitted changes on top,
+// then the commit and the time it was built. Nobody types it. It is shown at the bottom of the Group tab.
+def git = { String... args ->
+    try {
+        def p = new ProcessBuilder(['git'] + args.toList()).directory(rootProject.projectDir.parentFile).redirectErrorStream(true).start()
+        def out = p.inputStream.text.trim()
+        return p.waitFor() == 0 ? out : ''
+    } catch (Exception e) { return '' }
+}
+def commitCount = Math.max((git('rev-list', '--count', 'HEAD') ?: '1').toInteger(), 1)
+def commitSha = git('rev-parse', '--short', 'HEAD') ?: 'unknown'
+def hasChanges = git('status', '--porcelain') != ''
+def buildLabel = "Build ${commitCount}${hasChanges ? '+' : ''} · ${commitSha} · ${new Date().format('d MMM HH:mm')}"
+
 android {
     namespace 'com.myhome.app'
     compileSdk 35
@@ -19,9 +33,11 @@ android {
         applicationId 'com.myhome.app'
         minSdk 26
         targetSdk 35
-        versionCode 2
+        versionCode commitCount          // Android needs a number that only goes up: the commit count does
         versionName '0.4'
     }
+    buildFeatures { buildConfig true }
+    defaultConfig.buildConfigField 'String', 'BUILD_LABEL', "\"${buildLabel}\""
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -48,4 +64,9 @@ android {
 
     // The web app in ../web is bundled as the app's assets, so one codebase serves browser and phone.
     sourceSets.main.assets.srcDirs = ['../../web']
+}
+
+dependencies {
+    // On-device text recognition (bundled model, works offline) for reading shop receipts. Nothing is uploaded.
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
 }

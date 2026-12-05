@@ -55,6 +55,7 @@ Screens.shopflow = () => {
       <p class="hint">Compare like with like: record the price of the same pack size at each shop.</p>
       <button class="primary block" data-act="sf-got">Added it ✓</button>
       <div class="row2" style="margin-top:8px"><button class="ghost" data-act="sf-back"${F.i ? '' : ' disabled'}>Back</button><button class="ghost" data-act="sf-skip">Skip this one</button></div>
+      <button class="ghost block" style="margin-top:8px" data-act="rec-open">🧾 Upload receipt instead</button>
     </div></div>`;
 };
 
@@ -66,7 +67,8 @@ function flowDone() {
   return flowHeader('Done') + `<div class="stack"><div class="card hero pos"><div class="emo">🎉</div><h2>Shopping done!</h2>
       <p class="muted">${got.length} item${got.length === 1 ? '' : 's'} added${skipped ? `, ${skipped} skipped` : ''}${priced.length ? ` · ${money(total)} across ${priced.length} priced item${priced.length === 1 ? '' : 's'}` : ''}.</p></div>
     <div class="card"><h3>Log what you spent</h3><p class="muted">Add the bill to Expenses and the flat's grocery budget. Include delivery and fees from the shop's receipt.</p>
-      <button class="primary block" data-act="sf-spend" data-id="${main}" data-amt="${priced.length ? total : ''}">Log grocery spend</button></div>
+      <button class="primary block" data-act="sf-spend" data-id="${main}" data-amt="${priced.length ? total : ''}">Log grocery spend</button>
+      <button class="ghost block" style="margin-top:8px" data-act="rec-open">Upload the receipt instead</button></div>
     <button class="ghost block" data-act="sf-exit">Back to the list</button></div>`;
 }
 
@@ -83,7 +85,7 @@ Acts['sf-got'] = () => {
   const store = F.store || 'blinkit', price = parseFloat($('#sfPrice')?.value), pack = ($('#sfPack')?.value || '').trim();
   if (price > 0) { const id = rid(); Sync.put('r', id, { id, item: it.item, store, price: round2(price), pack, date: dstr(new Date()), by: UID }); }
   F.got[it.id] = { store, price: price > 0 ? round2(price) : 0 };
-  state.bought[it.id] = true; Sync.pushBought(it.id);     // it leaves the list; the Pantry shows it as on the way
+  state.bought[it.id] = Date.now(); Sync.pushBought(it.id);   // it leaves the list for 36 hours; the Pantry shows it as on the way
   state.checked[it.id] = false; Sync.pushChecked(it.id);
   save(); flowNext();
 };
@@ -132,5 +134,5 @@ function groceryCard() {
     ${bs ? `<div class="bar ${bs.level}"><i style="width:${Math.min(100, bs.pct)}%"></i></div><small class="muted">${bs.pct}% of the ${money(budget)} budget${bs.level === 'over' ? ' · over budget' : ''}</small>` : ''}
     ${stores.length ? `<div class="facts" style="margin-top:8px">${stores.map(([k, a]) => `<span>${shopName(k)} <b>${money(a)}</b></span>`).join('')}</div>` : ''}
     ${payers.length > 1 ? `<small class="muted">Paid by ${payers.map(([u, a]) => `${esc(nameOf(u))} ${money(a)}`).join(' · ')}</small>` : ''}
-    <button class="primary sm" style="margin-top:10px" data-act="gs-log">${icon('plus', 16)} Log grocery spend</button></div>`;
+    <button class="primary sm" style="margin-top:10px" data-act="rec-open">${icon('plus', 16)} Record a purchase</button></div>`;
 }

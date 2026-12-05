@@ -71,18 +71,23 @@
 - **Phase 3, marketplace:** matching and booking, licensed-aggregator payments, door check-in codes, ratings and disputes.
 - **Phase 4, safety operations:** SOS handling, incident response, support staffing, re-verification jobs and the shared blocklist.
 
+## Builds and installs
+- **Never install a build on a phone without asking first.** Build it, say that it's ready (with its build number), and wait for the user's go-ahead before any `adb install`. This holds for every phone and every build.
+- **Always say which build we're on, and take it from the build, never from memory.** A build's identity is stamped by `android/app/build.gradle` from git: **Build N** is the number of commits on `main` (what GitHub shows), a **+** means uncommitted changes on top, then the short commit hash and the time it was built, e.g. "Build 4+ · d27722c · 5 Dec 12:16". It shows at the bottom of the Group tab, so the user can read it off the phone. Never type or invent a build number: read it from the Gradle build output or `dumpsys package` and quote it. Every message that mentions a build, an install or a test states the build and which build each phone has (from `docs/BUILDS.md`, checked against the phone with `adb shell dumpsys package com.myhome.app` when it's connected). Update `docs/BUILDS.md` with every build handed over.
+- Before every build run `node tools/load_check.js`: it loads every script in page order in a pretend page and draws every screen, catching mistakes a syntax check can't (a button wired to a function a later script defines, a screen that throws).
+
 ## Testing
 - **Do not test the app yourself.** No adb taps, typing, screenshots or other driving of the phone or browser to check behaviour, to save credits. Syntax checks and Node unit tests of pure logic are fine.
 - Instead, write the **full test checklist in one message** and ask the user to run every item in one pass, then report the results (what passed, what failed, any error text or screenshot).
 - Make the checklist short and specific: exact steps, and the expected result for each. Cover every phone they have.
-- Building and installing the APK, and reading `adb logcat` after the user has run the tests, are fine.
+- Building the APK, and reading `adb logcat` after the user has run the tests, are fine. Installing needs the user's go-ahead each time (see Builds and installs).
 - Fix the problems the user reports, then give one new checklist for the re-test. Don't re-test item by item.
 - Use fake identities and provider sandbox data in tests. Add unit tests for redaction and masking helpers.
 
 ## Project
 - `web/` is the app (plain HTML/CSS/JS, no build step), bundled into the Android app as assets. `android/` is the Android wrapper (notifications, reminders, background alerts, sharing, opening links). The old Blinkit accessibility auto-add is archived in `archive/private-automation/` and must never go back into the shipping app. Publishing status and the store checklists are in `docs/STORE_READINESS.md`.
 - Data: Firestore REST, always signed in (Firebase Auth email + password, `web/auth.js`; the account's uid is `UID`). `households/{code}` holds the records, one field per item (prefixes m_ meals, c_ ticked, b_ bought, n_ notices, t_ chores, e_ expenses, g_ guests, i_ issues, k_ gold medals, p_ pantry, s_ home-help bookings, r_ grocery price records; grocery spend is an e_ expense with cat 'groceries'). Members live in `households/{code}/members/{uid}` and the home's name, rules, approval setting and budget in `households/{code}/meta/home`, as typed fields so `firestore.rules` can check roles on the server. `users/{uid}` remembers which home an account is in. Only the owner can read their `users` doc; only active members can read a home's records; only admins can change roles or home info. The rules must be published in the Firebase console by the user, so never assume they are live: ask or run `node tools/rules_probe.js`.
-- Build: `android/` with the cached Gradle (`gradle assembleDebug`), then copy `app-debug.apk` to `MyHome-debug.apk` and install on connected phones.
+- Build: `android/` with the cached Gradle (`gradle assembleDebug`), then copy `app-debug.apk` to `MyHome-debug.apk`. Tell the user the build number and ask before installing on any phone.
 - **Store-safe shopping:** the Groceries flow opens a shop's normal search page as a link the person taps and remembers the prices *they* enter (price book, grocery spend and budget). Never automate another app, never touch checkout or payment, never read other apps' screens.
 - Event handlers must never return `false` (it cancels Backspace on Android).
 - `web/config.js` holds the real Firebase keys and is git-ignored. Never commit it. Never store passwords or tokens in records; passwords only ever go to Firebase Authentication.

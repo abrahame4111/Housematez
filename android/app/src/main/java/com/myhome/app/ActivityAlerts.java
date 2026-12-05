@@ -231,7 +231,8 @@ final class ActivityAlerts {
                 String k = o.optString("k");
                 int bar = k.indexOf('|');
                 v.put("who", by);
-                v.put("slot", bar >= 0 ? k.substring(bar + 1) : "");
+                int bar2 = k.indexOf('|', bar + 1);              // keys look like date|Slot or date|Slot|id
+                v.put("slot", bar >= 0 ? k.substring(bar + 1, bar2 < 0 ? k.length() : bar2) : "");
                 v.put("title", o.optString("query"));
                 v.put("when", bar > 0 ? whenWord(k.substring(0, bar)) : "");
             } else {

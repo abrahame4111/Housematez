@@ -44,12 +44,6 @@
     <div class="subhead"><button class="icon-btn" data-back aria-label="Back"></button><h2>Groceries</h2></div>
     <div id="shopDays" class="days"></div>
     <p class="hint" id="shopFor"></p>
-    <div class="actions">
-      <button id="selectAll" class="ghost sm">Select all</button>
-      <button id="clearAll" class="ghost sm">Clear</button>
-      <button id="copyList" class="ghost sm">Copy list</button>
-      <button id="resetBought" class="ghost sm">Show bought again</button>
-    </div>
     <div id="shopList"></div>
     <p class="hint" id="pantryNote"></p>
     <div class="card order">
@@ -57,6 +51,7 @@
       <p class="hint">MyHome walks you through the ticked items one at a time: search each in Blinkit or Zepto, add it yourself, then note the price. It remembers prices and tells you which shop was cheaper.</p>
       <div id="compare"></div>
       <button id="startShop" class="primary block">Start shopping</button>
+      <button id="uploadReceipt" class="ghost block" style="margin-top:8px">🧾 Upload receipt</button>
       <button id="shareList" class="ghost block" style="margin-top:8px">Share list</button>
     </div>
   </section>
@@ -84,6 +79,8 @@
 <script src="pantry.js"></script>
 <script src="help.js"></script>
 <script src="grocery.js"></script>
+<script src="receipt_parse.js"></script>
+<script src="receipt.js"></script>
 <script src="privacy.js"></script>
 <script src="activity.js"></script>
 <script src="app.js"></script>
