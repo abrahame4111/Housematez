@@ -1,4 +1,4 @@
-package com.myhome.app;
+package com.housematez.app;
 
 import android.content.ContentResolver;
 import android.graphics.Bitmap;

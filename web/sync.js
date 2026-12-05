@@ -5,8 +5,8 @@
 //   users/{uid}                       which home this account belongs to, so a new phone finds it again
 // Deleting a record writes '' (empty) so other phones know to drop it.
 const Sync = {
-  cfg: window.MYHOME_FIREBASE || {},
-  code: (() => { try { return localStorage.getItem('myhome-code') || ''; } catch { return ''; } })(),
+  cfg: window.HOUSEMATEZ_FIREBASE || {},
+  code: (() => { try { return localStorage.getItem('housematez-code') || ''; } catch { return ''; } })(),
   status: '',
   tick: 0,
   enabled() { return !!(this.cfg.projectId && this.cfg.apiKey && this.code && Fb.signedIn()); },
@@ -18,7 +18,7 @@ const Sync = {
   setCode(c) {
     this.code = this.clean(c);
     if (typeof Act !== 'undefined') Act.reset();   // the 'what I've seen' record belongs to the previous home
-    try { localStorage.setItem('myhome-code', this.code); } catch { /* private mode */ }
+    try { localStorage.setItem('housematez-code', this.code); } catch { /* private mode */ }
   },
 
   mealField: k => mealFieldName(k),

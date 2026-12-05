@@ -1,10 +1,10 @@
-# Publishing MyHome to Google Play and the App Store
+# Publishing HouseMatez to Google Play and the App Store
 
 Honest status. ✅ done in the code, 🟡 started, ⬜ still to do. Nothing here is legal advice: have the policy and terms reviewed before launch.
 
 ## What was removed so the app can be published
 - ✅ **The Blinkit auto-add and "Pay now" accessibility service is gone** from the app (kept for reference in `archive/private-automation/`). iOS cannot do this at all, Google Play treats accessibility automation as high-risk, and it can break Blinkit's terms.
-- ✅ **No scraping or unofficial APIs.** Shopping is now guided: MyHome opens a shop's normal search page (a link the person taps) and remembers the prices *they* enter. It never reads or controls another app.
+- ✅ **No scraping or unofficial APIs.** Shopping is now guided: HouseMatez opens a shop's normal search page (a link the person taps) and remembers the prices *they* enter. It never reads or controls another app.
 - ✅ Debug-only artefacts are not needed for release: no cleartext traffic, no backups, shrinking and obfuscation on for release builds.
 
 ## Blockers before anything real is published
@@ -25,12 +25,12 @@ Honest status. ✅ done in the code, 🟡 started, ⬜ still to do. Nothing here
 
 ## Apple App Store
 - ⬜ **There is no iOS app yet.** Today the iPhone route is the installable web app (`web/manifest.webmanifest`, hosted with `wrangler.jsonc`). For the App Store a native shell is needed: the usual way is Capacitor, which wraps this same `web/` folder. It needs a Mac with Xcode (or a Mac cloud build service), an Apple Developer account, and signing certificates. It can't be built on this Windows PC.
-- ⚠ **Review guideline 4.2 (minimum functionality):** Apple can reject apps that are just a website in a frame. MyHome helps by working offline with local data, native notifications and sharing, but add native value (push notifications, share sheet, widgets) before submitting.
+- ⚠ **Review guideline 4.2 (minimum functionality):** Apple can reject apps that are just a website in a frame. HouseMatez helps by working offline with local data, native notifications and sharing, but add native value (push notifications, share sheet, widgets) before submitting.
 - ⬜ **Push notifications on iOS** need Apple Push Notification service via a server. iOS does not allow the 15-minute background check used on Android, so roommate alerts and chore reminders must come from push or local notifications scheduled from the app.
 - ⬜ **App privacy details ("nutrition labels")** and the privacy policy URL, matching the Play data safety answers.
 - ⬜ **Account deletion in the app** is required if the app has accounts: the Delete my data flow covers it for now; revisit once real sign-in exists.
 - ⬜ **Sign in with Apple** is only required if a third-party social login (Google, Facebook) is added. Email or phone sign-in does not trigger it.
-- ⬜ Screenshots for the required iPhone sizes, listing text, support URL, age rating. App links for invites would use Universal Links instead of the `myhome://` scheme.
+- ⬜ Screenshots for the required iPhone sizes, listing text, support URL, age rating. App links for invites would use Universal Links instead of the `housematez://` scheme.
 - ⚠ Blinkit, Zepto and Snabbit are other companies' names. Use them only to describe what the user opens ("Search in Blinkit"), never in the app name, icon or store title.
 
 ## Features that stay out of the store builds

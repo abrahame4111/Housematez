@@ -81,7 +81,7 @@ function buildReminders({ chores, uid, name, now, digest = '09:00', before = tru
 
 // ---- glue between the page and the Android app ----
 const Rem = {
-  KEY: 'myhome-rem',
+  KEY: 'housematez-rem',
   last: '',
   cfg() {
     const d = { on: true, digest: '09:00', before: true };
@@ -108,8 +108,8 @@ const Rem = {
     const json = JSON.stringify(list);
     if (json === this.last) return;
     this.last = json;
-    if (list.length && A.askNotifications && !localStorage.getItem('myhome-rem-asked')) { // ask once, when there is something to remind about
-      try { localStorage.setItem('myhome-rem-asked', '1'); } catch { /* private mode */ }
+    if (list.length && A.askNotifications && !localStorage.getItem('housematez-rem-asked')) { // ask once, when there is something to remind about
+      try { localStorage.setItem('housematez-rem-asked', '1'); } catch { /* private mode */ }
       A.askNotifications();
     }
     A.setReminders(json);

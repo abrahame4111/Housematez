@@ -16,13 +16,13 @@ const blank = () => ({ me: '', meals: {}, checked: {}, bought: {}, col: Object.f
 
 function load() {
   try {
-    const s = JSON.parse(localStorage.getItem('myhome'));
+    const s = JSON.parse(localStorage.getItem('housematez'));
     if (s) { const b = blank(); return { ...b, ...s, col: { ...b.col, ...(s.col || {}) } }; }
   } catch { /* fall through */ }
   return blank();
 }
 let state = load();
-function save() { try { localStorage.setItem('myhome', JSON.stringify(state)); } catch { /* private mode */ } }
+function save() { try { localStorage.setItem('housematez', JSON.stringify(state)); } catch { /* private mode */ } }
 // Items you've added while shopping carry the time you added them. They stay off the list for 36 hours, then come back
 // if a meal still needs them. (Older marks were just true/false and count as expired.)
 const BOUGHT_HOURS = 36;
@@ -39,10 +39,10 @@ function resetLocalPlan() {
 // Before sign-in (or with no Firebase project) a random per-install id stands in so the screens can still render.
 const UID = (() => {
   try {
-    const a = JSON.parse(localStorage.getItem('myhome-auth') || 'null');
+    const a = JSON.parse(localStorage.getItem('housematez-auth') || 'null');
     if (a?.uid) return a.uid;
-    let u = localStorage.getItem('myhome-uid');
-    if (!u) { u = rid(10); localStorage.setItem('myhome-uid', u); }
+    let u = localStorage.getItem('housematez-uid');
+    if (!u) { u = rid(10); localStorage.setItem('housematez-uid', u); }
     return u;
   } catch { return rid(10); }
 })();

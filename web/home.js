@@ -15,9 +15,9 @@ function copyText(text) {
 }
 
 function shareInvite() {
-  // Android opens myhome:// links; on iPhone and in browsers a normal https link carries the code.
+  // Android opens housematez:// links; on iPhone and in browsers a normal https link carries the code.
   const web = location.protocol.startsWith('http') ? `${location.origin}${location.pathname}?join=${Sync.code}` : '';
-  const text = `Join "${homeInfo()?.name || 'my home'}" on HouseMatez 🏠\nHome code: ${Sync.code}\nOpen HouseMatez → Join with code, or tap: ${web || `myhome://join?code=${Sync.code}`}`;
+  const text = `Join "${homeInfo()?.name || 'my home'}" on HouseMatez 🏠\nHome code: ${Sync.code}\nOpen HouseMatez → Join with code, or tap: ${web || `housematez://join?code=${Sync.code}`}`;
   if (window.Android?.share) return window.Android.share(text);
   if (navigator.share) return navigator.share({ text }).catch(() => {});
   copyText(text); toast('Invite copied');
@@ -157,7 +157,7 @@ Acts['g-join'] = async () => {
   state.col.h.main = meta.data; state.col.u[UID] = rec; save();
   Sync.saveProfile();
   App.invite = ''; App.err = '';
-  try { localStorage.removeItem('myhome-invite'); } catch { /* private mode */ }
+  try { localStorage.removeItem('housematez-invite'); } catch { /* private mode */ }
   await Sync.pull(); go('home');
   toast(rec.status === 'pending' ? 'Request sent. Waiting for an admin.' : `Welcome to ${meta.data.name}`);
 };

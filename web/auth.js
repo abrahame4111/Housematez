@@ -3,7 +3,7 @@
 // person's ID token, and the security rules in firestore.rules decide what that person may read and write.
 // The token is refreshed automatically; the refresh token is kept in localStorage (it is the "stay signed in" key).
 const Fb = {
-  KEY: 'myhome-auth',
+  KEY: 'housematez-auth',
   ID_URL: 'https://identitytoolkit.googleapis.com/v1/accounts',
   TOKEN_URL: 'https://securetoken.googleapis.com/v1/token',
 

@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// MyHome security rules. Publish in the Firebase console: Firestore Database, Rules, paste, Publish.
+// HouseMatez security rules. Publish in the Firebase console: Firestore Database, Rules, paste, Publish.
 // What they guarantee, enforced by Google's servers whatever the app says:
 //   - nobody reads or writes anything without being signed in;
 //   - a home's records are only visible to its active members;

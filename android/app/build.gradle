@@ -26,11 +26,11 @@ def hasChanges = git('status', '--porcelain') != ''
 def buildLabel = "Build ${commitCount}${hasChanges ? '+' : ''} · ${commitSha} · ${new Date().format('d MMM HH:mm')}"
 
 android {
-    namespace 'com.myhome.app'
+    namespace 'com.housematez.app'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.myhome.app'
+        applicationId 'com.housematez.app'
         minSdk 26
         targetSdk 35
         versionCode commitCount          // Android needs a number that only goes up: the commit count does

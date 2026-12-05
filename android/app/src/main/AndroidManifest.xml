@@ -26,12 +26,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Invite links: myhome://join?code=abc123 -->
+            <!-- Invite links: housematez://join?code=abc123 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="myhome" android:host="join" />
+                <data android:scheme="housematez" android:host="join" />
             </intent-filter>
         </activity>
 

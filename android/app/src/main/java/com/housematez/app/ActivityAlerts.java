@@ -1,4 +1,4 @@
-package com.myhome.app;
+package com.housematez.app;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 final class ActivityAlerts {
     static final String CHANNEL = "activity";
     private static final int JOB_ID = 1001;
-    private static final String PREFS = "myhome";
+    private static final String PREFS = "housematez";
     private static final String TYPES = "mtnegipksu";
     private static final Map<String, String> SCREEN = new HashMap<>();
 

@@ -1,4 +1,4 @@
-package com.myhome.app;
+package com.housematez.app;
 
 import android.app.AlarmManager;
 import android.app.Notification;
@@ -20,7 +20,7 @@ import org.json.JSONObject;
  */
 final class Reminders {
     static final String CHANNEL = "chores";
-    private static final String PREFS = "myhome";
+    private static final String PREFS = "housematez";
 
     private Reminders() {}
 
@@ -52,7 +52,7 @@ final class Reminders {
                 n++;
             }
         } catch (Exception e) {
-            Log.e("MyHome", "bad reminder schedule", e);
+            Log.e("HouseMatez", "bad reminder schedule", e);
         }
         sp.edit().putString("rem_json", json).putInt("rem_count", n).apply();
     }

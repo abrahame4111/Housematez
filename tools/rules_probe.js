@@ -21,7 +21,7 @@ const typed = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, fsVa
 
 async function signUp(label) {
   const r = await fetch(`${ID}:signUp?key=${apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: `myhome-probe-${label}-${rnd()}@example.invalid`, password: 'probe-' + rnd() + rnd(), returnSecureToken: true }) });
+    body: JSON.stringify({ email: `housematez-probe-${label}-${rnd()}@example.invalid`, password: 'probe-' + rnd() + rnd(), returnSecureToken: true }) });
   const j = await r.json();
   if (!r.ok) throw new Error(`signUp failed: ${j.error?.message} (is Email/Password sign-in enabled?)`);
   return { uid: j.localId, token: j.idToken };

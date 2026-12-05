@@ -83,7 +83,7 @@ function diffActivity(prev, fields, ctx) {
 }
 
 const Act = {
-  KEY: 'myhome-act', SEEN: 'myhome-seen', last: '', lastSeen: '',
+  KEY: 'housematez-act', SEEN: 'housematez-seen', last: '', lastSeen: '',
   cfg() {
     const d = { on: true, types: Object.fromEntries(Object.keys(ACT_TYPES).map(k => [k, true])) };
     try { const s = JSON.parse(localStorage.getItem(this.KEY) || '{}'); return { ...d, ...s, types: { ...d.types, ...(s.types || {}) } }; } catch { return d; }

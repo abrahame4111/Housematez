@@ -1,4 +1,4 @@
-package com.myhome.app;
+package com.housematez.app;
 
 import android.app.job.JobParameters;
 import android.app.job.JobService;
@@ -12,7 +12,7 @@ public class ActivityJob extends JobService {
             try {
                 ActivityAlerts.poll(getApplicationContext());
             } catch (Exception e) {
-                Log.w("MyHome", "activity check failed", e);
+                Log.w("HouseMatez", "activity check failed", e);
             } finally {
                 jobFinished(params, false);
             }

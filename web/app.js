@@ -66,7 +66,7 @@ window.handleBack = () => {
 async function joinFromInvite(code) {
   code = Sync.clean(code);
   if (!code || code === Sync.code) return;
-  try { localStorage.setItem('myhome-invite', code); } catch { /* private mode */ }   // survives the sign-in reload
+  try { localStorage.setItem('housematez-invite', code); } catch { /* private mode */ }   // survives the sign-in reload
   if (!Fb.signedIn()) { App.invite = code; App.gtab = 'join'; return render(); }
   const m = myMember();
   if (m && m.status === 'active') {
@@ -88,7 +88,7 @@ window.addEventListener('focus', checkNative);
 
 // An invite opened before signing in is remembered, then used once the account exists.
 try {
-  const pending = localStorage.getItem('myhome-invite');
+  const pending = localStorage.getItem('housematez-invite');
   if (pending && Fb.signedIn() && !Sync.code) { App.invite = pending; App.gtab = 'join'; }
 } catch { /* private mode */ }
 render();

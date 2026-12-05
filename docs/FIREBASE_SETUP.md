@@ -1,6 +1,6 @@
 # Firebase setup: sign-in and security rules
 
-MyHome now needs a signed-in account for everything, and Google's servers enforce who can see and change what.
+HouseMatez now needs a signed-in account for everything, and Google's servers enforce who can see and change what.
 Do these steps **in this order**, then install the new app. About 10 minutes.
 
 > ⚠ **This makes the old test homes unreachable.** Once the rules are published, the open test data is locked (it stays in

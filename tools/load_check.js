@@ -49,9 +49,9 @@ ctx.addEventListener = () => {};
 
 // A signed-in admin of a home with a bit of everything, so the screens have something to draw.
 const NOW = Date.now(), TODAY = new Date().toISOString().slice(0, 10);
-ls.set('myhome-auth', JSON.stringify({ uid: 'u1', email: 'me@example.com', idToken: 't', refreshToken: 'r', exp: NOW + 3.6e6 }));
-ls.set('myhome-code', 'abc12345');
-ls.set('myhome', JSON.stringify({
+ls.set('housematez-auth', JSON.stringify({ uid: 'u1', email: 'me@example.com', idToken: 't', refreshToken: 'r', exp: NOW + 3.6e6 }));
+ls.set('housematez-code', 'abc12345');
+ls.set('housematez', JSON.stringify({
   me: 'Abraham', meals: {}, checked: {}, bought: {},
   col: {
     h: { main: { name: 'Flat 4B', requireApproval: true, rules: '', createdBy: 'u1', created: NOW, budget: 1000 } },

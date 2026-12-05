@@ -1,4 +1,4 @@
-package com.myhome.app;
+package com.housematez.app;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -14,7 +14,7 @@ import android.widget.FrameLayout;
 public class MainActivity extends Activity {
     private WebView web;
 
-    /** Home code from a myhome://join?code=... link; the page picks it up. */
+    /** Home code from a housematez://join?code=... link; the page picks it up. */
     private volatile String pendingInvite;
     /** Screen to open, from tapping a notification. */
     private volatile String pendingOpen;
@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
 
     private void readIntent(Intent i) {
         Uri u = i == null ? null : i.getData();
-        if (u != null && "myhome".equals(u.getScheme())) pendingInvite = u.getQueryParameter("code");
+        if (u != null && "housematez".equals(u.getScheme())) pendingInvite = u.getQueryParameter("code");
         if (i != null && i.getStringExtra("open") != null) pendingOpen = i.getStringExtra("open");
     }
 

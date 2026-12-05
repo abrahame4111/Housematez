@@ -1,4 +1,4 @@
-"""Cut the MyHome app-icon artwork into every asset the app needs.
+"""Cut the HouseMatez app-icon artwork into every asset the app needs.
 
 Usage: python tools/make_icons.py path/to/icon-source.webp
 Needs Pillow and numpy. Writes into android/app/src/main/res, web/ and assets/.
