@@ -24,6 +24,7 @@ const ACT_TEMPLATES = {
   u_in: { title: '🎉 You\'re in!', body: 'Welcome to {home}.' },
 };
 
+const canonOf = typeof memberCanon === 'function' ? memberCanon : require('./logic.js').memberCanon;
 const fmt12 = typeof time12 === 'function' ? time12 : require('./logic.js').time12;   // page: from logic.js; Node tests: required
 const fillTpl = (t, v) => t.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
 /** Same as Java's String.hashCode, so the app and the background check agree on "has this changed". */
@@ -71,7 +72,8 @@ function describeEvent(field, value, isNew, ctx) {
 function diffActivity(prev, fields, ctx) {
   const now = {}, events = [];
   for (const [name, v] of Object.entries(fields)) {
-    const s = v.stringValue || '', h = javaHash(s);
+    const s = v.stringValue || '';
+    let h; try { h = javaHash(name.startsWith('u_') ? canonOf(JSON.parse(s)) : s); } catch { h = javaHash(s); }   // members: only status, role and name count as a change
     now[name] = h;
     if (!prev || !s || prev[name] === h) continue;
     const ev = describeEvent(name, s, !(name in prev), ctx);
@@ -94,8 +96,8 @@ const Act = {
     const A = window.Android; if (!A?.setActivity) return;
     const c = this.cfg(), m = myMember();
     const json = JSON.stringify({
-      on: !!(c.on && Sync.enabled() && m && m.status !== 'removed'), types: c.types, templates: ACT_TEMPLATES,
-      projectId: Sync.cfg.projectId, apiKey: Sync.cfg.apiKey, code: Sync.code, uid: UID, name: state.me,
+      on: !!(c.on && Sync.enabled() && m && m.status !== 'removed' && Fb.session()?.refreshToken), types: c.types, templates: ACT_TEMPLATES,
+      projectId: Sync.cfg.projectId, apiKey: Sync.cfg.apiKey, refreshToken: Fb.session()?.refreshToken || '', code: Sync.code, uid: UID, name: state.me,
       admin: isAdmin(), pending: m?.status === 'pending', home: homeInfo()?.name || '',
     });
     if (json === this.last) return;

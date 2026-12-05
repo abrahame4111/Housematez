@@ -146,9 +146,9 @@ function rateSheet(id) {
   ], v => { Sync.put('s', id, { ...state.col.s[id], rating: +v.rating, provider: v.provider, ratingNote: v.note }); }, 'Save rating');
 }
 
-Acts['hs-cancel'] = id => {
+Acts['hs-cancel'] = async id => {
   const b = state.col.s[id]; if (!b) return;
-  if (!confirm(`Cancel ${b.title}?${b.expenseId ? ' Its shared expense will be removed too.' : ' Remember to cancel in Snabbit as well.'}`)) return;
+  if (!(await ask({ emoji: '🧽', title: `Cancel ${b.title}?`, text: b.expenseId ? 'Its shared expense will be removed too.' : 'Remember to cancel it in Snabbit as well.', ok: 'Cancel booking', cancel: 'Keep it', danger: true }))) return;
   if (b.expenseId) Sync.put('e', b.expenseId, null);
   Sync.put('s', id, { ...b, status: 'cancelled', expenseId: '' });
   refresh();

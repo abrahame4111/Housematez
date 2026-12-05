@@ -236,4 +236,63 @@ function groceryNeeds(meals, stocked, bought = {}) {
   return { need: need.sort(alpha), have: have.sort(alpha) };
 }
 
-if (typeof module !== 'undefined') module.exports = { groceryNeeds, round2, priceKey, monthOf, latestPrices, cheaperShop, basketCompare, grocerySummary, budgetStatus, visitAt, time12, pantryStatus, daysUntil, pantryMatch, pantryStep, medalStreak, searchRecipes, wordsOf, initials, money, splitPaise, balances, simplifyDebts, nextAssignee, canLeave, hashStr };
+// ---- Firestore typed values and sign-in helpers ----
+/** Plain object -> Firestore REST fields. Strings, numbers, booleans and null are typed; anything else is stored as JSON text. */
+function toFs(obj) {
+  const f = {};
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined) continue;
+    f[k] = v === null ? { nullValue: null }
+      : typeof v === 'boolean' ? { booleanValue: v }
+      : typeof v === 'number' ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v })
+      : typeof v === 'string' ? { stringValue: v } : { stringValue: JSON.stringify(v) };
+  }
+  return f;
+}
+
+/** Firestore REST fields -> plain object. */
+function fromFs(fields) {
+  const o = {};
+  for (const [k, v] of Object.entries(fields || {})) {
+    o[k] = 'stringValue' in v ? v.stringValue : 'integerValue' in v ? Number(v.integerValue) : 'doubleValue' in v ? v.doubleValue
+      : 'booleanValue' in v ? v.booleanValue : 'nullValue' in v ? null : undefined;
+  }
+  return o;
+}
+
+const MIN_PW = 8;
+const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+/** A message if the sign-in details aren't acceptable, else ''. A new account needs a longer password. */
+function checkCredentials(email, pw, isNew) {
+  if (!validEmail(email)) return 'Enter a valid email address.';
+  if (!pw) return 'Enter your password.';
+  if (isNew && pw.length < MIN_PW) return `Use at least ${MIN_PW} characters for the password.`;
+  return '';
+}
+
+const AUTH_ERRORS = {
+  EMAIL_EXISTS: 'That email already has an account. Try signing in instead.',
+  EMAIL_NOT_FOUND: "No account with that email. Check it, or create an account.",
+  INVALID_PASSWORD: "That email and password don't match.",
+  INVALID_LOGIN_CREDENTIALS: "That email and password don't match.",
+  INVALID_EMAIL: 'That email address doesn’t look right.',
+  MISSING_PASSWORD: 'Enter your password.',
+  WEAK_PASSWORD: `Choose a stronger password (at least ${MIN_PW} characters).`,
+  USER_DISABLED: 'This account has been disabled. Contact support.',
+  TOO_MANY_ATTEMPTS_TRY_LATER: 'Too many tries. Wait a few minutes and try again.',
+  OPERATION_NOT_ALLOWED: 'Email sign-in isn’t switched on in the Firebase project yet. See docs/FIREBASE_SETUP.md.',
+  CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'For safety, sign out, sign in again and retry.',
+  TOKEN_EXPIRED: 'Your sign-in expired. Please sign in again.',
+  INVALID_REFRESH_TOKEN: 'Your sign-in expired. Please sign in again.',
+  USER_NOT_FOUND: 'Your sign-in expired. Please sign in again.',
+  NETWORK: 'Couldn’t reach the server. Check your connection.',
+};
+/** Friendly text for a Firebase Auth error code like "WEAK_PASSWORD : Password should be at least 6 characters". */
+function authErrorText(code) {
+  return AUTH_ERRORS[String(code || '').split(/[ :]/)[0]] || 'Something went wrong. Please try again.';
+}
+
+/** What changed about a member, for alerts: status, role and name (not the join date or other noise). */
+const memberCanon = m => `${m.status}|${m.role}|${m.name}`;
+
+if (typeof module !== 'undefined') module.exports = { toFs, fromFs, validEmail, checkCredentials, authErrorText, memberCanon, MIN_PW, groceryNeeds, round2, priceKey, monthOf, latestPrices, cheaperShop, basketCompare, grocerySummary, budgetStatus, visitAt, time12, pantryStatus, daysUntil, pantryMatch, pantryStep, medalStreak, searchRecipes, wordsOf, initials, money, splitPaise, balances, simplifyDebts, nextAssignee, canLeave, hashStr };

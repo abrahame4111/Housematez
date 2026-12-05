@@ -1,0 +1,87 @@
+rules_version = '2';
+
+// MyHome security rules. Publish in the Firebase console: Firestore Database, Rules, paste, Publish.
+// What they guarantee, enforced by Google's servers whatever the app says:
+//   - nobody reads or writes anything without being signed in;
+//   - a home's records are only visible to its active members;
+//   - joining needs the home code and then an admin's approval (unless the admin turned approval off);
+//   - only admins can approve, remove, promote or demote people, and only admins can change the home's name, rules or budget;
+//   - nobody can make themselves an admin, re-activate themselves, or come back after being removed;
+//   - nothing can be deleted by a client (members are marked "left" or "removed" instead).
+// Known limits: any active member can edit any record (chores, expenses, ...); the rules can't count admins, so
+// "the last admin can't leave" stays an app rule.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function memberPath(hid, uid) { return /databases/$(database)/documents/households/$(hid)/members/$(uid); }
+    function metaPath(hid) { return /databases/$(database)/documents/households/$(hid)/meta/home; }
+
+    function isActive(hid) {
+      return signedIn() && exists(memberPath(hid, request.auth.uid))
+        && get(memberPath(hid, request.auth.uid)).data.status == 'active';
+    }
+    function isAdmin(hid) {
+      return isActive(hid) && get(memberPath(hid, request.auth.uid)).data.role == 'admin';
+    }
+    // What a newcomer's status must be: pending, unless the admin switched approval off.
+    function joinStatus(hid) { return get(metaPath(hid)).data.requireApproval == false ? 'active' : 'pending'; }
+
+    function memberShapeOk() {
+      return request.resource.data.keys().hasOnly(['uid', 'name', 'role', 'status', 'joined'])
+        && request.resource.data.keys().hasAll(['uid', 'name', 'role', 'status', 'joined'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        && request.resource.data.role in ['admin', 'member']
+        && request.resource.data.status in ['active', 'pending', 'removed', 'left'];
+    }
+    function metaShapeOk() {
+      return request.resource.data.keys().hasOnly(['name', 'requireApproval', 'rules', 'createdBy', 'created', 'budget'])
+        && request.resource.data.keys().hasAll(['name', 'requireApproval', 'rules', 'createdBy', 'created', 'budget'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.requireApproval is bool;
+    }
+
+    // Which home an account belongs to, so a new phone finds it. Only the account itself can see or change it.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /households/{hid} {
+      // The records of a home (one field per item). Active members only; the document itself can't be deleted or listed.
+      allow get: if isActive(hid);
+      allow create, update: if isActive(hid);
+      allow list, delete: if false;
+
+      // The home's name, rules, approval setting and budget.
+      match /meta/home {
+        allow get: if signedIn();   // so someone holding the code can see the name and whether approval is needed before asking to join
+        allow create: if signedIn() && request.resource.data.createdBy == request.auth.uid && metaShapeOk();
+        allow update: if isAdmin(hid) && request.resource.data.createdBy == resource.data.createdBy && metaShapeOk();
+        allow list, delete: if false;
+      }
+
+      match /members/{uid} {
+        allow get: if signedIn() && (uid == request.auth.uid || isActive(hid));
+        allow list: if isActive(hid);
+
+        // Creating the home's first admin (its creator) or asking to join as a plain member.
+        allow create: if signedIn() && uid == request.auth.uid && request.resource.data.uid == uid && memberShapeOk() && (
+          (get(metaPath(hid)).data.createdBy == uid && request.resource.data.role == 'admin' && request.resource.data.status == 'active')
+          || (request.resource.data.role == 'member' && request.resource.data.status == joinStatus(hid)));
+
+        allow update: if signedIn() && request.resource.data.uid == resource.data.uid && memberShapeOk() && (
+          // An admin manages the other members: approve, remove, promote, demote. Not their own role.
+          (isAdmin(hid) && (uid != request.auth.uid || request.resource.data.role == resource.data.role))
+          // People manage themselves: rename, leave (back to plain member), or ask to join again after leaving.
+          // A removed person has no way back: none of these cases match status 'removed'.
+          || (uid == request.auth.uid && (
+            (request.resource.data.status == resource.data.status && request.resource.data.role == resource.data.role)
+            || (resource.data.status in ['active', 'pending'] && request.resource.data.status == 'left' && request.resource.data.role == 'member')
+            || (resource.data.status == 'left' && resource.data.role == 'member' && request.resource.data.role == 'member'
+                && request.resource.data.status == joinStatus(hid)))));
+
+        allow delete: if false;
+      }
+    }
+  }
+}

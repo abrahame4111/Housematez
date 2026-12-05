@@ -29,9 +29,12 @@ function resetLocalPlan() {
   save();
 }
 
-// Who am I? A random id per install; the display name is just a label.
+// Who am I? The signed-in Firebase account's id (see auth.js). Read once at start-up, so signing in or out reloads the page.
+// Before sign-in (or with no Firebase project) a random per-install id stands in so the screens can still render.
 const UID = (() => {
   try {
+    const a = JSON.parse(localStorage.getItem('myhome-auth') || 'null');
+    if (a?.uid) return a.uid;
     let u = localStorage.getItem('myhome-uid');
     if (!u) { u = rid(10); localStorage.setItem('myhome-uid', u); }
     return u;

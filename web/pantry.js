@@ -102,7 +102,7 @@ Acts['p-edit'] = id => {
   if (canManage(i)) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'danger block'; b.style.marginTop = '10px'; b.textContent = 'Delete item';
-    b.onclick = () => { if (confirm(`Delete ${i.name} from the pantry?`)) { Sync.put('p', id, null); closeSheet(); refresh(); } };
+    b.onclick = async () => { if (await ask({ title: `Delete ${i.name}?`, text: "It's removed from the pantry for everyone.", ok: 'Delete', danger: true })) { Sync.put('p', id, null); closeSheet(); refresh(); } };
     $('#sheet form').append(b);
   }
 };

@@ -45,6 +45,7 @@ $('#view-dyn').addEventListener('click', e => {
 // Android back button: close a sheet, or go back toward Home; false lets the app go to the background.
 window.handleBack = () => {
   if (!$('#medal').hidden) { closeMedal(); return true; }
+  if (dialogOpen()) { closeDialog(); return true; }
   if (sheetOpen()) { closeSheet(); return true; }
   if (gate()) return false;
   if (view === 'shopflow') { go('shop'); return true; }
@@ -54,13 +55,15 @@ window.handleBack = () => {
 };
 
 // ---------- messages from the Android app (cart result, invite link) ----------
-function joinFromInvite(code) {
+async function joinFromInvite(code) {
   code = Sync.clean(code);
   if (!code || code === Sync.code) return;
+  try { localStorage.setItem('myhome-invite', code); } catch { /* private mode */ }   // survives the sign-in reload
+  if (!Fb.signedIn()) { App.invite = code; App.gtab = 'join'; return render(); }
   const m = myMember();
   if (m && m.status === 'active') {
-    if (!confirm(`You're in "${homeInfo()?.name || 'a home'}". Leave it and join the new home?`)) return;
-    if (!leaveHome()) return;
+    if (!(await ask({ emoji: '🏠', title: 'Leave your current home?', text: `You're in "${homeInfo()?.name || 'a home'}". Leaving clears its plan from this phone, then you can join the new one.`, ok: 'Leave and join', cancel: 'Stay' }))) return;
+    if (!(await leaveHome())) return;
   } else if (Sync.code) { Sync.setCode(''); resetLocalPlan(); }
   App.invite = code; App.gtab = 'join'; render();
 }
@@ -75,7 +78,14 @@ function checkNative() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNative(); });
 window.addEventListener('focus', checkNative);
 
+// An invite opened before signing in is remembered, then used once the account exists.
+try {
+  const pending = localStorage.getItem('myhome-invite');
+  if (pending && Fb.signedIn() && !Sync.code) { App.invite = pending; App.gtab = 'join'; }
+} catch { /* private mode */ }
 render();
+// A new phone: signed in but no home remembered here yet. The account's profile says which home it belongs to.
+if (Fb.signedIn() && !Sync.code && !App.invite) Sync.restoreHome().then(found => { if (found) { render(); Sync.safePull(); } });
 Sync.start();
 checkNative();
 

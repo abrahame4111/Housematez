@@ -27,7 +27,7 @@ Acts['n-new'] = () => sheet('Post a notice', [
   const id = rid(); Sync.put('n', id, { id, title: v.title, body: v.body, by: UID, ts: Date.now(), pinned: !!v.pinned });
 }, 'Post');
 Acts['n-pin'] = id => { const n = state.col.n[id]; if (n) { Sync.put('n', id, { ...n, pinned: !n.pinned }); refresh(); } };
-Acts['n-del'] = id => { if (confirm('Delete this notice?')) { Sync.put('n', id, null); refresh(); } };
+Acts['n-del'] = async id => { if (await ask({ title: 'Delete this notice?', text: "This can't be undone.", ok: 'Delete', danger: true })) { Sync.put('n', id, null); refresh(); } };
 
 // ---------- chores roster ----------
 // Chores are a shared roster: the author, an admin, or whoever the chore is assigned to may delete it
@@ -93,7 +93,7 @@ Acts['t-done'] = id => {
   if (medal) setTimeout(showMedal, 500);
 };
 Acts['t-undo'] = id => { const c = state.col.t[id]; if (c) { Sync.put('t', id, { ...c, done: false }); revokeMedalIfNeeded(); refresh(); } };
-Acts['t-del'] = id => { if (confirm('Delete this chore?')) { Sync.put('t', id, null); refresh(); } };
+Acts['t-del'] = async id => { if (await ask({ title: 'Delete this chore?', text: "It disappears for everyone.", ok: 'Delete', danger: true })) { Sync.put('t', id, null); refresh(); } };
 
 // ---------- shared expenses ----------
 Screens.expenses = () => {
@@ -126,13 +126,13 @@ Acts['e-new'] = () => {
     Sync.put('e', id, { id, kind: 'expense', title: v.title, amount: Math.round(v.amount * 100) / 100, paidBy: v.paidBy, split: v.split, by: UID, ts: Date.now() });
   }, 'Add expense');
 };
-Acts['e-settle'] = (to, el) => {
+Acts['e-settle'] = async (to, el) => {
   const amount = parseFloat(el.dataset.amt);
-  if (!confirm(`Record that you paid ${nameOf(to)} ${money(amount)}?`)) return;
+  if (!(await ask({ emoji: '💸', title: 'Record a payment?', text: `${money(amount)} from you to ${nameOf(to)}. Only do this once you have actually paid.`, ok: 'Yes, I paid', cancel: 'Not yet' }))) return;
   const id = rid(); Sync.put('e', id, { id, kind: 'settle', title: 'Settled up', from: UID, to, amount, by: UID, ts: Date.now() });
   refresh(); toast('Recorded');
 };
-Acts['e-del'] = id => { if (confirm('Delete this expense?')) { Sync.put('e', id, null); refresh(); } };
+Acts['e-del'] = async id => { if (await ask({ title: 'Delete this expense?', text: "Everyone's balances will update.", ok: 'Delete', danger: true })) { Sync.put('e', id, null); refresh(); } };
 
 // ---------- guests (pre-approval log) ----------
 const GUEST_NEXT = { expected: [['arrived', 'Arrived'], ['cancelled', 'Cancel']], arrived: [['left', 'Left']] };

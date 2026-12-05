@@ -11,6 +11,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -87,21 +88,50 @@ final class ActivityAlerts {
     static void poll(Context ctx) throws Exception {
         SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         JSONObject cfg = new JSONObject(sp.getString("act_cfg", "{}"));
-        if (!cfg.optBoolean("on") || cfg.optString("code").isEmpty() || cfg.optString("projectId").isEmpty()) return;
+        if (!cfg.optBoolean("on") || cfg.optString("code").isEmpty() || cfg.optString("projectId").isEmpty()
+                || cfg.optString("refreshToken").isEmpty()) return;
 
-        HttpURLConnection c = (HttpURLConnection) new URL("https://firestore.googleapis.com/v1/projects/" + cfg.getString("projectId")
-                + "/databases/(default)/documents/households/" + URLEncoder.encode(cfg.getString("code"), "UTF-8")
-                + "?key=" + cfg.getString("apiKey")).openConnection();
-        c.setConnectTimeout(10000);
-        c.setReadTimeout(15000);
-        if (c.getResponseCode() != 200) return;
-        StringBuilder sb = new StringBuilder();
-        try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) {
-            String line;
-            while ((line = r.readLine()) != null) sb.append(line);
+        String token = idToken(cfg);                 // sign in again with the saved refresh token
+        if (token == null) return;                   // signed out or revoked: nothing to check
+        String base = "https://firestore.googleapis.com/v1/projects/" + cfg.getString("projectId")
+                + "/databases/(default)/documents/households/" + URLEncoder.encode(cfg.getString("code"), "UTF-8");
+        String me = cfg.optString("uid"), myName = cfg.optString("name");
+
+        // My own membership first: while pending, it is the only thing the rules let me read.
+        JSONObject mine = getJson(base + "/members/" + me, token);
+        if (mine == null) return;
+        JSONObject myFields = mine.optJSONObject("fields");
+        if (myFields == null || !"active".equals(typed(myFields, "status"))) return;
+        List<String[]> events = new ArrayList<>();
+        if (cfg.optBoolean("pending")) {             // approved while the app was closed
+            cfg.put("pending", false);
+            JSONObject tpl = cfg.optJSONObject("templates");
+            JSONObject t = tpl == null ? null : tpl.optJSONObject("u_in");
+            if (t != null) {
+                Map<String, String> v = new HashMap<>();
+                v.put("home", cfg.optString("home", "the home"));
+                events.add(new String[]{fill(t.optString("title"), v), fill(t.optString("body"), v), SCREEN.get("u")});
+            }
         }
-        JSONObject fields = new JSONObject(sb.toString()).optJSONObject("fields");
-        if (fields == null) return;
+
+        JSONObject doc = getJson(base, token);       // the records
+        JSONObject members = getJson(base + "/members?pageSize=100", token);
+        JSONObject fields = doc == null ? new JSONObject() : doc.optJSONObject("fields");
+        if (fields == null) fields = new JSONObject();
+
+        // Members come from their own documents: turn each into a "u_<uid>" entry so the same rules apply.
+        // A member counts as changed only if their status, role or name changed (see memberCanon in web/logic.js).
+        Map<String, String> canon = new HashMap<>();
+        JSONArray docs = members == null ? null : members.optJSONArray("documents");
+        for (int i = 0; docs != null && i < docs.length(); i++) {
+            JSONObject f = docs.getJSONObject(i).optJSONObject("fields");
+            if (f == null) continue;
+            JSONObject m = new JSONObject();
+            m.put("uid", typed(f, "uid")).put("name", typed(f, "name")).put("role", typed(f, "role")).put("status", typed(f, "status"));
+            String key = "u_" + typed(f, "uid");
+            canon.put(key, typed(f, "status") + "|" + typed(f, "role") + "|" + typed(f, "name"));
+            fields.put(key, new JSONObject().put("stringValue", m.toString()));
+        }
 
         String seenJson = sp.getString("act_seen", null);
         JSONObject seen = seenJson == null ? null : new JSONObject(seenJson);   // null = first run: just set the baseline
@@ -114,11 +144,10 @@ final class ActivityAlerts {
             if (u != null && !u.optString("name").isEmpty()) users.put(u.optString("uid", k.substring(2)), u.optString("name"));
         }
 
-        String me = cfg.optString("uid"), myName = cfg.optString("name");
         JSONObject newSeen = new JSONObject();
-        List<String[]> events = new ArrayList<>();
         for (Iterator<String> it = fields.keys(); it.hasNext(); ) {
-            String k = it.next(), v = str(fields, k), h = String.valueOf(v.hashCode());
+            String k = it.next(), v = str(fields, k);
+            String h = String.valueOf(canon.containsKey(k) ? canon.get(k).hashCode() : v.hashCode());
             newSeen.put(k, h);
             if (seen == null || v.isEmpty() || h.equals(seen.optString(k, null))) continue;
             String[] ev = describe(cfg, k, v, !seen.has(k), users, me, myName);
@@ -126,6 +155,45 @@ final class ActivityAlerts {
         }
         sp.edit().putString("act_seen", newSeen.toString()).putString("act_cfg", cfg.toString()).apply();
         post(ctx, events);
+    }
+
+    // ---- signed-in requests ----
+    /** A fresh Firebase ID token from the saved refresh token, or null if the sign-in no longer works. */
+    private static String idToken(JSONObject cfg) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL("https://securetoken.googleapis.com/v1/token?key=" + cfg.getString("apiKey")).openConnection();
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(15000);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+        c.getOutputStream().write(("grant_type=refresh_token&refresh_token=" + URLEncoder.encode(cfg.getString("refreshToken"), "UTF-8")).getBytes("UTF-8"));
+        if (c.getResponseCode() != 200) return null;
+        return new JSONObject(readAll(c)).optString("id_token", null);
+    }
+
+    /** GET a Firestore URL with the token; null unless the server says OK (404 and 403 both mean "nothing for me"). */
+    private static JSONObject getJson(String url, String token) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(10000);
+        c.setReadTimeout(15000);
+        c.setRequestProperty("Authorization", "Bearer " + token);
+        if (c.getResponseCode() != 200) return null;
+        return new JSONObject(readAll(c));
+    }
+
+    private static String readAll(HttpURLConnection c) throws Exception {
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) {
+            String line;
+            while ((line = r.readLine()) != null) sb.append(line);
+        }
+        return sb.toString();
+    }
+
+    /** Value of a typed Firestore string field, or "". */
+    private static String typed(JSONObject fields, String k) {
+        JSONObject f = fields.optJSONObject(k);
+        return f == null ? "" : f.optString("stringValue", "");
     }
 
     /** One changed field -> {title, body, screen}, or null to stay quiet. Mirrors describeEvent() in web/activity.js. */

@@ -61,6 +61,11 @@ function sheet(title, fields, onSubmit, submitLabel = 'Save') {
       else { const x = el.querySelector('#' + id).value.trim(); v[f.name] = f.type === 'number' ? parseFloat(x) : x; }
     }
     const err = onSubmit(v);
+    if (err && typeof err.then === 'function') {                 // async: keep the sheet open until it settles
+      const btn = el.querySelector('form .primary'); btn.disabled = true;
+      err.then(msg => { btn.disabled = false; if (msg) $('#sheetErr').textContent = msg; else { close(); refresh(); } });
+      return;
+    }
     if (err) { $('#sheetErr').textContent = err; return; }
     close(); refresh();
   };

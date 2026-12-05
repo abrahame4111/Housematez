@@ -30,10 +30,10 @@ MyHome-debug.apk   ready-to-install debug build
 ### Roles
 - The person who creates a home is its **admin**. Admins can approve/decline join requests, promote/demote, remove members, edit the home name and rules, pin or delete anything.
 - Members can add and manage their own items. A home always keeps at least one admin; the last admin can't leave without handing over.
-- **Roles are enforced in the app only.** Firestore is in test mode, so anyone who knows the project ID could bypass them. Fix before real use: Firebase Authentication + Firestore security rules.
+- **Roles are enforced by the server** (`firestore.rules`) once the rules are published, so a modified app can't bypass them. Any active member can still edit any record; the last-admin rule is app-side.
 
 ## Setup
-1. Firebase: create a project, enable **Firestore** (test mode). Copy `web/config.example.js` to `web/config.js` (git-ignored) and put your **Project ID** and **Web API key** in it. Never commit real keys: test mode is open to anyone who has them.
+1. Firebase: create a project, enable **Firestore**, then follow `docs/FIREBASE_SETUP.md` (turn on email sign-in, publish `firestore.rules`, run `node tools/rules_probe.js`). Copy `web/config.example.js` to `web/config.js` (git-ignored) and put your **Project ID** and **Web API key** in it. Never commit real keys: test mode is open to anyone who has them.
 2. Build: `cd android` then `gradle assembleDebug`, install with `adb install -r app/build/outputs/apk/debug/app-debug.apk` (or send the APK to roommates).
 3. First run: enter your name, **Create a home** (you're admin) or **Join with code**. Roommates join via the code or the `myhome://join?code=…` link and wait for approval.
 4. Shopping: open Groceries, tick items, **Start shopping**. The shop links open Blinkit or Zepto's own search; nothing is automated.
@@ -42,5 +42,5 @@ MyHome-debug.apk   ready-to-install debug build
 ## Known limits
 - Blinkit and Zepto publish no public API, so MyHome can't add items to their carts or read their prices. It opens their search pages and learns prices from what you enter.
 - Price comparisons are only as good as the prices you record: compare the same pack size at each shop.
-- No sign-in: identity is a per-install random ID plus a display name. Reinstalling creates a new member.
+- Accounts are email + password (Firebase). Email isn't verified yet. Any active member can edit any record; admin-only actions are enforced by the server rules.
 - Android only. Existing homes from earlier test builds (plain codes with no admin) won't show up: create a new home.

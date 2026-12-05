@@ -1,6 +1,6 @@
 // The home group: onboarding (create / join), approval gate, dashboard, members and roles.
 const Screens = {}, Acts = {};
-const App = { gtab: 'create', invite: '', err: '' };
+const App = { gtab: 'create', atab: 'up', email: '', invite: '', err: '' };
 
 const sub = (title, action = '') =>
   `<div class="subhead"><button class="icon-btn" data-act="back" aria-label="Back">${icon('back')}</button><h2>${esc(title)}</h2><span>${action}</span></div>`;
@@ -25,6 +25,7 @@ function shareInvite() {
 
 // ---------- gate: which screen must come before the app ----------
 function gate() {
+  if (Sync.configured() && !Fb.signedIn()) return 'signin';
   if (!Sync.code) return 'onboard';
   const m = myMember();
   if (!m) return 'loading';
@@ -33,40 +34,42 @@ function gate() {
   return m.status === 'active' ? null : 'onboard';
 }
 
+const gateLogo = '<div class="logo"><img src="icon.png" alt="MyHome"></div>';
+
 const Gate = {
+  signin() {
+    const up = App.atab !== 'in';
+    return `<div class="gate">${gateLogo}<h1>MyHome</h1>
+      <p class="lead">${up ? 'Create your account to start or join a home.' : 'Welcome back. Sign in to get to your home.'}</p>
+      <div class="seg"><button data-act="a-tab" data-id="up" class="${up ? 'on' : ''}">Create account</button><button data-act="a-tab" data-id="in" class="${up ? '' : 'on'}">Sign in</button></div>
+      <label>Email<input id="aEmail" type="email" autocomplete="email" autocapitalize="none" placeholder="you@example.com" value="${esc(App.email || '')}"></label>
+      <label>Password<input id="aPw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}" placeholder="${up ? `At least ${MIN_PW} characters` : ''}"></label>
+      <button class="primary block" data-act="a-submit">${up ? 'Create account' : 'Sign in'}</button>
+      ${up ? '' : '<button class="link" data-act="a-reset">Forgot your password?</button>'}
+      <p class="err" id="gErr">${esc(App.err)}</p>
+      <p class="hint">${up ? 'Your email is only used to sign you in and recover your account.' : ''}</p></div>`;
+  },
   onboard() {
-    const tab = App.gtab === 'join' ? 'join' : App.gtab === 'login' ? 'login' : 'create';
-    const seg = `<div class="seg"><button data-act="g-tab" data-id="create" class="${tab === 'create' ? 'on' : ''}">Create</button><button data-act="g-tab" data-id="join" class="${tab === 'join' ? 'on' : ''}">Join</button><button data-act="g-tab" data-id="login" class="${tab === 'login' ? 'on' : ''}">Sign in</button></div>`;
-    const optional = `<details class="optional"${App.acct ? ' open' : ''}><summary>Add an email so you can sign back in later (optional)</summary>
-        <label>Email<input id="gEmail" type="email" autocomplete="email" autocapitalize="none" placeholder="you@example.com"></label>
-        <label>Password<input id="gPw" type="password" autocomplete="new-password" placeholder="At least ${Auth.MIN_PW} characters"></label></details>`;
-    const head = `<div class="gate"><div class="logo"><img src="icon.png" alt="MyHome"></div><h1>MyHome</h1>
-      <p class="lead">Plan meals, share groceries and run your flat together.</p>`;
-    if (tab === 'login') return `${head}${seg}
-      <p class="hint">Already in a home? Sign back in on this phone with the email and password you set up.</p>
-      <label>Home code<input id="gCode" autocapitalize="none" autocomplete="off" placeholder="8-character code" value="${esc(App.invite)}"></label>
-      <label>Email<input id="gEmail" type="email" autocomplete="email" autocapitalize="none" placeholder="you@example.com" value="${esc(state.email || '')}"></label>
-      <label>Password<input id="gPw" type="password" autocomplete="current-password"></label>
-      <button class="primary block" data-act="g-login">Sign in</button>
-      <p class="hint">No sign-in set up yet? Ask an admin for the home code and use Join. You can add an email afterwards in Group.</p>
-      <p class="err" id="gErr">${esc(App.err)}</p></div>`;
-    return `${head}
-      <label>Your name<input id="gMe" maxlength="24" placeholder="e.g. Abraham" value="${esc(state.me)}"></label>${seg}
-      ${tab === 'join'
-        ? `<label>Home code<input id="gCode" autocapitalize="none" autocomplete="off" placeholder="8-character code" value="${esc(App.invite)}"></label>${optional}
+    const join = App.gtab === 'join';
+    return `<div class="gate">${gateLogo}<h1>MyHome</h1>
+      <p class="lead">Plan meals, share groceries and run your flat together.</p>
+      <label>Your name<input id="gMe" maxlength="24" placeholder="e.g. Abraham" value="${esc(state.me)}"></label>
+      <div class="seg"><button data-act="g-tab" data-id="create" class="${join ? '' : 'on'}">Create a home</button><button data-act="g-tab" data-id="join" class="${join ? 'on' : ''}">Join with code</button></div>
+      ${join
+        ? `<label>Home code<input id="gCode" autocapitalize="none" autocomplete="off" placeholder="8-character code" value="${esc(App.invite)}"></label>
            <button class="primary block" data-act="g-join">Request to join</button><p class="hint">An admin of that home will approve your request.</p>`
-        : `<label>Home name<input id="gHome" maxlength="30" placeholder="e.g. Flat 4B"></label>${optional}
+        : `<label>Home name<input id="gHome" maxlength="30" placeholder="e.g. Flat 4B"></label>
            <button class="primary block" data-act="g-create">Create home</button><p class="hint">You become the admin, then invite your roommates.</p>`}
-      <p class="err" id="gErr">${esc(App.err)}</p></div>`;
+      <p class="err" id="gErr">${esc(App.err)}</p>
+      <p class="hint">Signed in as ${esc(Fb.email())}. <button class="link" data-act="h-signout">Not you? Sign out</button></p></div>`;
   },
   loading() {
-    return `<div class="gate"><div class="logo"><img src="icon.png" alt="MyHome"></div><h1>Loading your home…</h1><p class="lead">Fetching the latest from your roommates.</p>
+    return `<div class="gate">${gateLogo}<h1>Loading your home…</h1><p class="lead">Fetching the latest from your roommates.</p>
       <button class="ghost block" data-act="g-check">Try again</button><button class="ghost block" data-act="g-reset">Start over</button></div>`;
   },
   pending() {
-    const admins = activeMembers().filter(m => m.role === 'admin').map(m => m.name);
     return `<div class="gate"><div class="logo">⏳</div><h1>Waiting for approval</h1>
-      <p class="lead">${esc(homeInfo()?.name || 'This home')} needs an admin${admins.length ? ` (${esc(admins.join(', '))})` : ''} to approve you. This page updates by itself.</p>
+      <p class="lead">An admin of ${esc(homeInfo()?.name || 'this home')} needs to approve you. This page updates by itself.</p>
       <button class="primary block" data-act="g-check">Check again</button><button class="ghost block" data-act="g-cancel">Cancel request</button></div>`;
   },
   removed() {
@@ -82,85 +85,95 @@ function readName() {
   if (!v) { gErr('Enter your name first.'); return ''; }
   state.me = v; save(); return v;
 }
+const NO_SERVER = "Couldn't reach the server. Check your connection.";
+const refused = (r, what) => r.error ? NO_SERVER : r.status === 403 ? `The server refused this (${what}). Check that the security rules are published: see docs/FIREBASE_SETUP.md.` : `Something went wrong (error ${r.status}).`;
 
+// ---- account: email + password through Firebase Authentication ----
+Acts['a-tab'] = id => { App.email = $('#aEmail')?.value || App.email; App.atab = id; App.err = ''; render(); };
+Acts['a-submit'] = async () => {
+  const up = App.atab !== 'in', email = Fb.clean($('#aEmail')?.value), pw = $('#aPw')?.value || '';
+  App.email = email;
+  const bad = Fb.check(email, pw, up);
+  if (bad) return gErr(bad);
+  gErr(up ? 'Creating your account…' : 'Signing in…');
+  try { await (up ? Fb.signUp(email, pw) : Fb.signIn(email, pw)); } catch (e) { return gErr(Fb.friendly(e.message)); }
+  location.reload();     // UID is read once at start-up: reload so everything runs as this account
+};
+Acts['a-reset'] = async () => {
+  const email = Fb.clean($('#aEmail')?.value);
+  if (!validEmail(email)) return gErr('Enter your email above first.');
+  try { await Fb.reset(email); gErr(''); toast('If that email has an account, a reset link is on its way.'); } catch (e) { gErr(Fb.friendly(e.message)); }
+};
+Acts['a-pw'] = async () => {
+  try { await Fb.reset(Fb.email()); toast(`Password reset link sent to ${Fb.email()}`); } catch (e) { toast(Fb.friendly(e.message)); }
+};
+Acts['h-signout'] = async () => {
+  if (!(await ask({ emoji: '👋', title: 'Sign out of MyHome?', text: 'You stay in your home and can sign back in any time.', ok: 'Sign out' }))) return;
+  try { window.Android?.setReminders?.('[]'); window.Android?.setActivity?.(JSON.stringify({ on: false })); } catch { /* not in the app */ }
+  Fb.signOut(); Sync.setCode(''); resetLocalPlan();
+  location.reload();
+};
+
+// ---- creating and joining a home ----
 Acts['g-tab'] = id => { const n = $('#gMe'); if (n) { state.me = n.value.trim(); save(); } App.gtab = id; App.err = ''; render(); };
 
-Acts['g-create'] = () => {
-  if (!Sync.configured()) return gErr('Sharing isn\'t set up: add your Firebase project to web/config.js.');
+Acts['g-create'] = async () => {
   const name = readName(); if (!name) return;
   const home = ($('#gHome').value || '').trim();
   if (!home) return gErr('Give your home a name.');
-  const email = Auth.clean($('#gEmail')?.value), pw = $('#gPw')?.value || '';
-  const bad = Auth.check(email, pw, true); if (bad) { App.acct = true; return gErr(bad); }
+  gErr('Creating your home…');
   resetLocalPlan(); Sync.setCode(Sync.genCode());
-  Sync.put('h', 'main', { name: home, requireApproval: true, rules: '', createdBy: UID, created: Date.now() });
-  Sync.put('u', UID, { uid: UID, name, role: 'admin', status: 'active', joined: Date.now(), ...Auth.fields(email, pw, UID, Sync.code) });
-  if (email && pw) { state.email = email; save(); }
-  App.err = ''; App.acct = false; go('home');
+  const fail = msg => { Sync.setCode(''); gErr(msg); };
+  const info = { name: home, requireApproval: true, rules: '', createdBy: UID, created: Date.now(), budget: 0 };
+  const a = await Sync.writeMeta(info);                          // first the home, then me as its admin: the rules check this order
+  if (!a.ok) return fail(refused(a, 'creating the home'));
+  const me = { uid: UID, name, role: 'admin', status: 'active', joined: Date.now() };
+  const b = await Sync.writeMember(UID, me);
+  if (!b.ok) return fail(refused(b, 'adding you as admin'));
+  state.col.h.main = info; state.col.u[UID] = me; save();
+  Sync.saveProfile();
+  App.err = ''; go('home');
   toast('Home created. Invite roommates from the Group tab.');
 };
 
 Acts['g-join'] = async () => {
-  if (!Sync.configured()) return gErr('Sharing isn\'t set up: add your Firebase project to web/config.js.');
   const name = readName(); if (!name) return;
   const code = Sync.clean($('#gCode').value);
   if (!code) return gErr('Enter the home code.');
-  const email = Auth.clean($('#gEmail')?.value), pw = $('#gPw')?.value || '';
-  const bad = Auth.check(email, pw, true); if (bad) { App.acct = true; return gErr(bad); }
   gErr('Looking for that home…');
   resetLocalPlan(); Sync.setCode(code);
   const fail = msg => { Sync.setCode(''); gErr(msg); };
-  const doc = await Sync.fetchDoc();
-  if (doc.error) return fail('Couldn\'t reach the server. Check your connection.');
-  if (doc.status === 404 || !doc.fields.h_main?.stringValue) return fail('No home found with that code.');
-  const info = JSON.parse(doc.fields.h_main.stringValue);
-  const old = doc.fields['u_' + UID]?.stringValue ? JSON.parse(doc.fields['u_' + UID].stringValue) : null;
-  if (old?.status === 'removed') return fail('An admin removed you from this home.');
-  const active = old?.status === 'active';
-  const status = active || !info.requireApproval ? 'active' : 'pending';
-  const keep = old?.ek && !(email && pw) ? { ek: old.ek, pw: old.pw } : {};   // don't lose a sign-in that was already set up
-  Sync.put('u', UID, { uid: UID, name, role: active ? old.role : 'member', status, joined: Date.now(), ...keep, ...Auth.fields(email, pw, UID, code) });
-  if (email && pw) { state.email = email; save(); }
-  App.invite = ''; App.err = ''; App.acct = false;
-  await Sync.pull(); go('home');
-  toast(status === 'pending' ? 'Request sent. Waiting for an admin.' : `Welcome to ${info.name}`);
-};
-
-// Sign back in: find the member with this email + password, then this phone becomes that member.
-Acts['g-login'] = async () => {
-  if (!Sync.configured()) return gErr('Sharing isn\'t set up: add your Firebase project to web/config.js.');
-  const code = Sync.clean($('#gCode').value), email = Auth.clean($('#gEmail').value), pw = $('#gPw').value;
-  if (!code) return gErr('Enter the home code.');
-  if (!Auth.validEmail(email) || !pw) return gErr('Enter the email and password you set up.');
-  gErr('Signing in…');
-  const doc = await Sync.fetchDoc(code);
-  if (doc.error) return gErr('Couldn\'t reach the server. Check your connection.');
-  if (doc.status === 404 || !doc.fields.h_main?.stringValue) return gErr('No home found with that code.');
-  const m = Auth.find(doc.fields, email, pw, code);
-  if (!m) { await new Promise(r => setTimeout(r, 800)); return gErr('That email and password don\'t match anyone in this home.'); }
-  if (m.status === 'removed') return gErr('An admin removed you from this home.');
-  const info = JSON.parse(doc.fields.h_main.stringValue);
-  if (m.status !== 'active') {      // you left earlier (or never got approved): signing in asks to join again
-    const rec = { ...m, role: 'member', status: info.requireApproval ? 'pending' : 'active', joined: Date.now() };
-    Sync.code = code;               // so patch() knows where to write
-    await Sync.patch('u_' + m.uid, JSON.stringify(rec));
+  const meta = await Sync.getMeta();
+  if (meta.error) return fail(NO_SERVER);
+  if (!meta.ok) return fail(meta.status === 404 || meta.status === 403 ? 'No home found with that code.' : `Couldn't check that code (error ${meta.status}).`);
+  const mine = await Sync.getMember(UID);
+  if (mine.ok && mine.data.status === 'removed') return fail('An admin removed you from this home.');
+  let rec = mine.ok ? mine.data : null;
+  if (!rec || rec.status === 'left') {                           // already active or pending? just go in
+    rec = { uid: UID, name, role: 'member', status: meta.data.requireApproval === false ? 'active' : 'pending', joined: Date.now() };
+    const w = await Sync.writeMember(UID, rec);
+    if (!w.ok) return fail(refused(w, 'joining'));
   }
-  resetLocalPlan(); state.me = m.name; state.email = email; save();
-  try { localStorage.setItem('myhome-uid', m.uid); localStorage.setItem('myhome-code', code); } catch { /* private mode */ }
-  location.reload();                // UID is read once at start-up: reload so everything runs as this member
+  state.col.h.main = meta.data; state.col.u[UID] = rec; save();
+  Sync.saveProfile();
+  App.invite = ''; App.err = '';
+  try { localStorage.removeItem('myhome-invite'); } catch { /* private mode */ }
+  await Sync.pull(); go('home');
+  toast(rec.status === 'pending' ? 'Request sent. Waiting for an admin.' : `Welcome to ${meta.data.name}`);
 };
 
-Acts['g-check'] = async () => { await Sync.pull(); render(); toast(gate() ? 'Still waiting…' : 'You\'re in!'); };
-Acts['g-reset'] = () => { Sync.setCode(''); resetLocalPlan(); App.err = ''; go('home'); };
-Acts['g-cancel'] = () => { if (confirm('Cancel your request to join?')) leaveHome(); };
+Acts['g-check'] = async () => { await Sync.pull(); render(); toast(gate() ? 'Still waiting…' : "You're in!"); };
+Acts['g-reset'] = () => { Sync.setCode(''); resetLocalPlan(); Sync.saveProfile(true); App.err = ''; go('home'); };
+Acts['g-cancel'] = async () => { if (await ask({ title: 'Cancel your request?', text: 'You can ask to join again later with the home code.', ok: 'Cancel request', cancel: 'Keep waiting' })) leaveHome(); };
 
-function leaveHome() {
+/** Leave the home: your member record becomes "left" (as a plain member, so you can rejoin) and this phone forgets it. */
+async function leaveHome() {
   const m = myMember();
   if (m) {
     if (!canLeave(activeMembers(), UID)) { toast('Make another member an admin before you leave.'); return false; }
-    Sync.put('u', UID, { ...m, status: 'left' });
+    await Sync.writeMember(UID, { ...m, status: 'left', role: 'member' });
   }
-  Sync.setCode(''); resetLocalPlan(); go('home');
+  Sync.setCode(''); resetLocalPlan(); Sync.saveProfile(true); go('home');
   return true;
 }
 
@@ -198,7 +211,6 @@ Screens.home = () => {
         ${dp.total ? `<div class="bar"><i style="width:${Math.round(dp.doneToday / dp.total * 100)}%"></i></div>` : ''}
         ${mine.length ? `<small class="muted">🥇 ${mine.length} gold day${mine.length > 1 ? 's' : ''}${streak > 1 ? ` · 🔥 ${streak}-day streak` : ''}</small>` : ''}</div></div>`;
     })()}
-    ${myMember() && !myMember().ek ? `<button class="banner" data-act="m-login">${icon('users', 20)}<span>Add an email so you can sign back in on a new phone</span><b>Set up</b></button>` : ''}
     ${nextVisitCard()}
     ${pend ? `<button class="banner" data-act="open" data-id="members">${icon('users', 20)}<span>${pend} join request${pend > 1 ? 's' : ''} waiting</span><b>Review</b></button>` : ''}
     <div class="grid">${tiles.map(t => `<button class="tile" data-act="open" data-id="${t[0]}">${icon(t[1], 26)}<strong>${t[2]}</strong><small>${esc(t[3]) || '&nbsp;'}</small></button>`).join('')}</div>
@@ -253,9 +265,8 @@ Screens.members = () => {
     })()}
     <div class="card"><h3>Your profile</h3><div class="row">${avatar(UID, true)}<div class="grow"><strong>${esc(state.me)}</strong><small class="muted">${admin ? 'Admin' : 'Member'}</small></div>
       <button class="ghost sm" data-act="m-name">Change name</button></div></div>
-    <div class="card"><div class="between"><h3>Sign-in</h3><button class="ghost sm" data-act="m-login">${myMember()?.ek ? 'Change' : 'Set up'}</button></div>
-      <p class="muted">${myMember()?.ek ? `Email sign-in is on${state.email ? ' (' + esc(state.email) + ')' : ''}. Use Sign in on a new phone with the home code.` : 'Add an email and password so you can get back into this home on a new phone or after reinstalling.'}</p>
-      <button class="ghost block" data-act="h-signout">Sign out of this phone</button></div>
+    <div class="card"><h3>Account</h3><p class="muted">Signed in as ${esc(Fb.email())}.</p>
+      <div class="row2"><button class="ghost" data-act="a-pw">Change password</button><button class="ghost" data-act="h-signout">Sign out</button></div></div>
     <div class="card"><div class="between"><div><h3>Privacy &amp; data</h3><p class="muted">What MyHome keeps, and deleting your data.</p></div><button class="ghost sm" data-act="pv-open">Open</button></div></div>
     <button class="danger block" data-act="h-leave">Leave home</button>
   </div>`;
@@ -280,29 +291,8 @@ Acts['h-rename'] = () => sheet('Home name', [{ name: 'name', label: 'Name', valu
 Acts['h-rules'] = () => sheet('House rules', [{ name: 'rules', type: 'textarea', label: 'Rules', value: homeInfo()?.rules, placeholder: 'Quiet hours after 11 pm\nGuests: tell the group first\nClean up after cooking' }],
   v => { Sync.put('h', 'main', { ...homeInfo(), rules: v.rules }); });
 Acts['h-approval'] = (id, el) => { Sync.put('h', 'main', { ...homeInfo(), requireApproval: el.checked }); toast(el.checked ? 'New members need approval' : 'Anyone with the code can join'); };
-Acts['m-login'] = () => {
-  const m = myMember(); if (!m) return;
-  sheet(m.ek ? 'Change sign-in' : 'Set up sign-in', [
-    { name: 'email', type: 'email', label: 'Email', value: state.email || '', placeholder: 'you@example.com' },
-    { name: 'pw', type: 'password', label: 'Password', placeholder: `At least ${Auth.MIN_PW} characters` },
-    { name: 'pw2', type: 'password', label: 'Repeat password' },
-  ], v => {
-    const email = Auth.clean(v.email), bad = Auth.check(email, v.pw, false);
-    if (bad) return bad;
-    if (v.pw !== v.pw2) return 'The two passwords are different.';
-    Sync.put('u', UID, { ...m, ...Auth.fields(email, v.pw, UID, Sync.code) });
-    state.email = email; save(); toast('Sign-in saved');
-  }, 'Save');
-};
-Acts['h-signout'] = () => {
-  const m = myMember();
-  const warn = m?.ek ? '' : '\n\nYou haven\'t set up an email sign-in, so you can only get back in by asking an admin to re-approve you.';
-  if (!confirm(`Sign out of "${homeInfo()?.name || 'this home'}" on this phone? You stay a member.${warn}`)) return;
-  Sync.setCode(''); resetLocalPlan(); App.err = ''; go('home');
-};
-
-Acts['h-leave'] = () => {
-  if (confirm(`Leave "${homeInfo()?.name || 'this home'}"? Your plan on this phone is cleared.`)) leaveHome();
+Acts['h-leave'] = async () => {
+  if (await ask({ emoji: '🚪', title: `Leave "${homeInfo()?.name || 'this home'}"?`, text: 'Your plan on this phone is cleared. You can ask to join again later with the home code.', ok: 'Leave home', danger: true })) leaveHome();
 };
 
 Acts['m-approve'] = id => { const m = state.col.u[id]; if (!m) return; Sync.put('u', id, { ...m, status: 'active' }); refresh(); toast(`${m.name} joined`); };
@@ -313,10 +303,10 @@ Acts['m-role'] = id => {
   if (to === 'member' && adminCount() < 2) return toast('There must be at least one admin.');
   Sync.put('u', id, { ...m, role: to }); refresh(); toast(`${m.name} is now ${to === 'admin' ? 'an admin' : 'a member'}`);
 };
-Acts['m-remove'] = id => {
+Acts['m-remove'] = async id => {
   const m = state.col.u[id]; if (!m) return;
   if (m.role === 'admin' && adminCount() < 2) return toast('You can\'t remove the only admin.');
-  if (!confirm(`Remove ${m.name} from the home?`)) return;
+  if (!(await ask({ title: `Remove ${m.name}?`, text: "They lose access to the home straight away and can't rejoin with the code.", ok: 'Remove', danger: true }))) return;
   Sync.put('u', id, { ...m, status: 'removed' }); refresh();
 };
 Acts['m-name'] = () => sheet('Change your name', [{ name: 'name', label: 'Name', value: state.me }], v => {
