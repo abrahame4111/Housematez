@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyHome: the app for people who share a home</title>
+<meta name="description" content="MyHome helps flatmates plan meals, share groceries and a pantry, split expenses and keep chores fair.">
+<link rel="icon" href="icon.png">
+<style>
+  :root{--bg:#f7f2e5;--ink:#14352a;--muted:#4c6a5d;--card:#fff;--accent:#17714a;--soft:#dff3e8;--line:#e2dcc8}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1d16;--ink:#f3efe1;--muted:#a9bdb2;--card:#16291f;--accent:#3dbd86;--soft:#1b3a2b;--line:#27402f}}
+  *{box-sizing:border-box}
+  body{margin:0;font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+  main{max-width:880px;margin:0 auto;padding:0 20px 64px}
+  header{display:flex;align-items:center;gap:10px;padding:20px 0;font-weight:800;font-size:1.2rem}
+  header img{width:40px;height:40px;border-radius:10px}
+  .hero{padding:32px 0 24px}
+  h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.1;margin:0 0 14px}
+  .hero p{font-size:1.15rem;color:var(--muted);max-width:34em;margin:0 0 22px}
+  .btn{display:inline-block;padding:13px 22px;border-radius:999px;font-weight:700;text-decoration:none;background:var(--accent);color:#fff}
+  .btn.off{background:var(--soft);color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:36px 0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+  .card h3{margin:0 0 6px;font-size:1.05rem} .card p{margin:0;color:var(--muted);font-size:.97rem}
+  h2{margin:44px 0 8px}
+  .note{background:var(--soft);border-radius:14px;padding:14px 16px;color:var(--ink)}
+  footer{margin-top:48px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:.92rem}
+  footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <header><img src="icon.png" alt="">MyHome</header>
+  <section class="hero">
+    <h1>Your flat, sorted.</h1>
+    <p>Plan the week's meals together, share one grocery list and pantry, split what you spend, and keep chores fair, all in one app for the people who live together.</p>
+    <a class="btn off" href="#get">Coming to Google Play</a>
+  </section>
+
+  <section class="grid" aria-label="What MyHome does">
+    <div class="card"><h3>🍛 Meal planning</h3><p>Plan breakfast, lunch and dinner for the week. Add several dishes per meal and see each recipe's ingredients.</p></div>
+    <div class="card"><h3>🛒 Smart groceries</h3><p>The list only shows what the chosen days' meals need, minus what's already in the pantry.</p></div>
+    <div class="card"><h3>🧾 Record a purchase</h3><p>Type it in, or pick a Blinkit receipt: items are read on your phone, sorted by category and added to expenses and the pantry.</p></div>
+    <div class="card"><h3>🥫 Shared pantry</h3><p>Know what's in stock and what's running low, and get a nudge before you run out.</p></div>
+    <div class="card"><h3>💸 Expenses &amp; settle-up</h3><p>Split bills fairly, track grocery spend against a monthly budget, and see who owes whom.</p></div>
+    <div class="card"><h3>🧹 Chores &amp; notices</h3><p>A fair roster with friendly reminders and a gold medal when the day's tasks are all done.</p></div>
+    <div class="card"><h3>🏠 A group for your home</h3><p>Admins and members, join by invite with approval, a notice board, guest pre-approval and an issue tracker.</p></div>
+    <div class="card"><h3>🔒 Private by design</h3><p>Only people in your home can see its records. Receipts are read on your phone and never uploaded.</p></div>
+  </section>
+
+  <h2 id="get">Get the app</h2>
+  <p class="note">MyHome is in private testing on Android. It will be available on Google Play soon. An iPhone version is planned.</p>
+
+  <footer>
+    <a href="privacy.html">Privacy policy</a> · MyHome never sells your data and has no ads or trackers.
+    <br>MyHome is an independent app. Blinkit, Zepto and Snabbit are trademarks of their owners and are not affiliated with MyHome.
+  </footer>
+</main>
+</body>
+</html>
