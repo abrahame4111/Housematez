@@ -1,6 +1,6 @@
 {
-  "name": "MyHome",
-  "short_name": "MyHome",
+  "name": "HouseMatez",
+  "short_name": "HouseMatez",
   "description": "Meals, groceries and chores for the people in your flat.",
   "start_url": "./",
   "scope": "./",

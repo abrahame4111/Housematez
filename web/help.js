@@ -1,5 +1,5 @@
 // Home help: book a housemaid-style service (like Snabbit) and keep the flat in the loop.
-// Snabbit has no public booking API, so MyHome doesn't place the booking. It (1) shares the request with the flat,
+// Snabbit has no public booking API, so HouseMatez doesn't place the booking. It (1) shares the request with the flat,
 // (2) opens the Snabbit app with the details copied, then (3) tracks the booking: who's home to let them in (door duty),
 // the price, and an automatic cost split that lands in Expenses. Reminders and activity alerts come for free.
 const SNABBIT = { pkg: 'com.snabbit.customer', url: 'https://snabbit.com/house-help' };
@@ -62,11 +62,11 @@ Screens.help = () => {
   const active = helpActive(), past = helpBookings().filter(b => b.status === 'done' || b.status === 'cancelled').sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 10);
   return sub('Home help', `<button class="primary sm" data-act="hs-new" data-id="">${icon('plus', 16)} Book</button>`) + `<div class="stack">
     <div class="card hero"><h3>Need a hand at home? ✨</h3>
-      <p class="muted">Pick a service and tell the flat. Then finish the booking in Snabbit. MyHome tracks who's home to let them in and splits the cost.</p></div>
+      <p class="muted">Pick a service and tell the flat. Then finish the booking in Snabbit. HouseMatez tracks who's home to let them in and splits the cost.</p></div>
     <div class="grid svc">${HELP_SERVICES.map(s => `<button class="tile" data-act="hs-new" data-id="${s.id}"><span class="emo">${s.icon}</span><strong>${esc(s.name)}</strong><small>${mins(s.mins)}</small></button>`).join('')}</div>
     ${active.length ? `<h3 class="sec">Upcoming</h3>${active.map(bookingCard).join('')}` : ''}
     ${past.length ? `<h3 class="sec">History</h3>${past.map(bookingCard).join('')}` : ''}
-    <p class="hint center">MyHome doesn't place the booking: Snabbit has no public booking API, so you finish and pay in the Snabbit app.</p></div>`;
+    <p class="hint center">HouseMatez doesn't place the booking: Snabbit has no public booking API, so you finish and pay in the Snabbit app.</p></div>`;
 };
 
 /** Home-screen card for the next visit, or '' when nothing is coming up. */

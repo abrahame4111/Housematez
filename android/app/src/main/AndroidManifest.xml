@@ -11,7 +11,7 @@
     </queries>
 
     <application
-        android:label="MyHome"
+        android:label="HouseMatez"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:theme="@style/AppTheme"

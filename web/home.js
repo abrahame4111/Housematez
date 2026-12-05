@@ -17,7 +17,7 @@ function copyText(text) {
 function shareInvite() {
   // Android opens myhome:// links; on iPhone and in browsers a normal https link carries the code.
   const web = location.protocol.startsWith('http') ? `${location.origin}${location.pathname}?join=${Sync.code}` : '';
-  const text = `Join "${homeInfo()?.name || 'my home'}" on MyHome 🏠\nHome code: ${Sync.code}\nOpen MyHome → Join with code, or tap: ${web || `myhome://join?code=${Sync.code}`}`;
+  const text = `Join "${homeInfo()?.name || 'my home'}" on HouseMatez 🏠\nHome code: ${Sync.code}\nOpen HouseMatez → Join with code, or tap: ${web || `myhome://join?code=${Sync.code}`}`;
   if (window.Android?.share) return window.Android.share(text);
   if (navigator.share) return navigator.share({ text }).catch(() => {});
   copyText(text); toast('Invite copied');
@@ -34,12 +34,12 @@ function gate() {
   return m.status === 'active' ? null : 'onboard';
 }
 
-const gateLogo = '<div class="logo"><img src="icon.png" alt="MyHome"></div>';
+const gateLogo = '<div class="logo"><img src="icon.png" alt="HouseMatez"></div>';
 
 const Gate = {
   signin() {
     const up = App.atab !== 'in';
-    return `<div class="gate">${gateLogo}<h1>MyHome</h1>
+    return `<div class="gate">${gateLogo}<h1>HouseMatez</h1>
       <p class="lead">${up ? 'Create your account to start or join a home.' : 'Welcome back. Sign in to get to your home.'}</p>
       <div class="seg"><button data-act="a-tab" data-id="up" class="${up ? 'on' : ''}">Create account</button><button data-act="a-tab" data-id="in" class="${up ? '' : 'on'}">Sign in</button></div>
       <label>Email<input id="aEmail" type="email" autocomplete="email" autocapitalize="none" placeholder="you@example.com" value="${esc(App.email || '')}"></label>
@@ -51,7 +51,7 @@ const Gate = {
   },
   onboard() {
     const join = App.gtab === 'join';
-    return `<div class="gate">${gateLogo}<h1>MyHome</h1>
+    return `<div class="gate">${gateLogo}<h1>HouseMatez</h1>
       <p class="lead">Plan meals, share groceries and run your flat together.</p>
       <label>Your name<input id="gMe" maxlength="24" placeholder="e.g. Abraham" value="${esc(state.me)}"></label>
       <div class="seg"><button data-act="g-tab" data-id="create" class="${join ? '' : 'on'}">Create a home</button><button data-act="g-tab" data-id="join" class="${join ? 'on' : ''}">Join with code</button></div>
@@ -108,7 +108,7 @@ Acts['a-pw'] = async () => {
   try { await Fb.reset(Fb.email()); toast(`Password reset link sent to ${Fb.email()}`); } catch (e) { toast(Fb.friendly(e.message)); }
 };
 Acts['h-signout'] = async () => {
-  if (!(await ask({ emoji: '👋', title: 'Sign out of MyHome?', text: 'You stay in your home and can sign back in any time.', ok: 'Sign out' }))) return;
+  if (!(await ask({ emoji: '👋', title: 'Sign out of HouseMatez?', text: 'You stay in your home and can sign back in any time.', ok: 'Sign out' }))) return;
   try { window.Android?.setReminders?.('[]'); window.Android?.setActivity?.(JSON.stringify({ on: false })); } catch { /* not in the app */ }
   Fb.signOut(); Sync.setCode(''); resetLocalPlan();
   location.reload();
@@ -255,7 +255,7 @@ Screens.members = () => {
       const c = Rem.cfg();
       return `<div class="card"><div class="between"><h3>Chore reminders</h3><button class="ghost sm" data-act="r-set">Settings</button></div>
         <p class="muted">${c.on ? `On · morning nudge at ${esc(c.digest)}${c.before ? ' · 1 hour before due' : ''}` : 'Off'}</p>
-        ${c.on && Rem.blocked() ? '<p class="err">Notifications are blocked for MyHome. Allow them in your phone\'s app settings.</p>' : ''}
+        ${c.on && Rem.blocked() ? '<p class="err">Notifications are blocked for HouseMatez. Allow them in your phone\'s app settings.</p>' : ''}
         <button class="ghost sm" data-act="r-test">Send a test notification</button></div>`;
     })()}
     ${(() => {
@@ -267,9 +267,9 @@ Screens.members = () => {
       <button class="ghost sm" data-act="m-name">Change name</button></div></div>
     <div class="card"><h3>Account</h3><p class="muted">Signed in as ${esc(Fb.email())}.</p>
       <div class="row2"><button class="ghost" data-act="a-pw">Change password</button><button class="ghost" data-act="h-signout">Sign out</button></div></div>
-    <div class="card"><div class="between"><div><h3>Privacy &amp; data</h3><p class="muted">What MyHome keeps, and deleting your data.</p></div><button class="ghost sm" data-act="pv-open">Open</button></div></div>
+    <div class="card"><div class="between"><div><h3>Privacy &amp; data</h3><p class="muted">What HouseMatez keeps, and deleting your data.</p></div><button class="ghost sm" data-act="pv-open">Open</button></div></div>
     <button class="danger block" data-act="h-leave">Leave home</button>
-    <p class="hint center">MyHome ${esc(window.Android?.appVersion?.() || 'web')}</p>
+    <p class="hint center">HouseMatez ${esc(window.Android?.appVersion?.() || 'web')}</p>
   </div>`;
 };
 

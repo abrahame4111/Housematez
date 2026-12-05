@@ -1,4 +1,4 @@
-// Record a purchase: type it in yourself, or upload a shop receipt (photo, screenshot or PDF) and MyHome reads the items,
+// Record a purchase: type it in yourself, or upload a shop receipt (photo, screenshot or PDF) and HouseMatez reads the items,
 // sorts them by category and lets you check them before anything is saved. Reading happens on the phone (see
 // MainActivity.scanReceipt); the receipt image is never uploaded. Only the checked result is saved, and no address,
 // phone number or payment details from the receipt are kept.
@@ -22,7 +22,7 @@ Screens.record = () => {
   if (Rec.stage === 'review') return recReview();
   return `<div class="subhead"><button class="icon-btn" data-act="rec-exit" aria-label="Back">${icon('back')}</button><h2>Record a purchase</h2><span></span></div><div class="stack">
     <button class="card choice" data-act="rec-manual"><span class="emo">✍️</span><span><b>Add it myself</b><small class="muted">Type the bill total and who paid. Quickest for a one-off.</small></span></button>
-    <button class="card choice" data-act="rec-upload"${Rec.busy ? ' disabled' : ''}><span class="emo">🧾</span><span><b>${Rec.busy ? 'Reading your receipt…' : 'Upload a Blinkit receipt'}</b><small class="muted">Pick a photo, screenshot or PDF. MyHome reads the items, sorts them by category and lets you check them first.</small></span></button>
+    <button class="card choice" data-act="rec-upload"${Rec.busy ? ' disabled' : ''}><span class="emo">🧾</span><span><b>${Rec.busy ? 'Reading your receipt…' : 'Upload a Blinkit receipt'}</b><small class="muted">Pick a photo, screenshot or PDF. HouseMatez reads the items, sorts them by category and lets you check them first.</small></span></button>
     <button class="card choice" data-act="rec-paste"><span class="emo">📋</span><span><b>Paste receipt text</b><small class="muted">Copy the bill from the shop's app or an email and paste it here.</small></span></button>
     ${Rec.error ? `<p class="callout">${esc(Rec.error)}</p>` : ''}
     <p class="hint">Your receipt is read on this phone and isn't uploaded. Only the items and prices you confirm are saved, never your address or phone number.</p></div>`;

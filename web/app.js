@@ -19,8 +19,8 @@ function render() {
   else dyn.innerHTML = (Screens[view] || Screens.home)();
 
   const h = homeInfo();
-  $('#title').textContent = g ? 'MyHome' : (view === 'home' ? (h?.name || 'Home') : TITLES[view] || h?.name || 'MyHome');
-  $('#subtitle').textContent = g || view !== 'home' ? '' : 'MyHome';
+  $('#title').textContent = g ? 'HouseMatez' : (view === 'home' ? (h?.name || 'Home') : TITLES[view] || h?.name || 'HouseMatez');
+  $('#subtitle').textContent = g || view !== 'home' ? '' : 'HouseMatez';
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === TAB_OF[view]));
   const pend = isAdmin() ? pendingMembers().length : 0, pb = $('#badgeGroup');
   pb.textContent = pend; pb.hidden = !pend;

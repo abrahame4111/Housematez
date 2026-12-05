@@ -109,7 +109,7 @@ Screens.expenses = () => {
       ? `<div class="row"><div class="grow"><strong>${esc(nameOf(e.from))} paid ${esc(nameOf(e.to))}</strong><small class="muted">Settled up · ${when(e.ts)}</small></div><b>${money(e.amount)}</b></div>`
       : `<div class="row"><div class="grow"><strong>${esc(e.title)}</strong><small class="muted">${esc(nameOf(e.paidBy))} paid · split ${e.split.length} way${e.split.length === 1 ? '' : 's'} · ${when(e.ts)}</small></div><b>${money(e.amount)}</b>
         ${canManage(e) ? `<button class="icon-btn" data-act="e-del" data-id="${e.id}" aria-label="Delete">${icon('trash', 18)}</button>` : ''}</div>`).join('')}</div>`
-      : empty('No expenses yet', 'Add shared costs like groceries, Wi-Fi or rent. MyHome works out who owes whom.')}</div>`;
+      : empty('No expenses yet', 'Add shared costs like groceries, Wi-Fi or rent. HouseMatez works out who owes whom.')}</div>`;
 };
 Acts['e-new'] = () => {
   const opts = memberOptions(false);

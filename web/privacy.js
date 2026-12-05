@@ -4,7 +4,7 @@ const PRIVACY_URL = '';   // set to the hosted web/privacy.html (e.g. https://yo
 
 Screens.privacy = () => sub('Privacy & data').replace('data-act="back"', 'data-act="pv-back"') + `<div class="stack">
   <div class="card"><h3>Your account</h3>
-    <p class="muted">Your email address and a password check are held by Google Firebase Authentication. MyHome never sees your password.</p></div>
+    <p class="muted">Your email address and a password check are held by Google Firebase Authentication. HouseMatez never sees your password.</p></div>
   <div class="card"><h3>Shared with your home</h3>
     <p class="muted">Only people in your home can see these. They are stored online so everyone's phone stays in step.</p>
     <ul class="plain"><li>Your name and role in the home</li><li>Meal plans, grocery lists, pantry and the prices you note</li>

@@ -1,5 +1,5 @@
 // Guided shopping, the price book and grocery spend. Everything here is store-safe:
-// MyHome only opens a shop's normal search page (a link the person taps) and remembers the prices THEY enter.
+// HouseMatez only opens a shop's normal search page (a link the person taps) and remembers the prices THEY enter.
 // It never reads or taps another app's screen, scrapes, or uses unofficial APIs.
 const SHOP_INFO = {
   blinkit: { name: 'Blinkit', url: q => `https://blinkit.com/s/?q=${encodeURIComponent(q)}` },
@@ -17,7 +17,7 @@ function renderCompare() {
   const names = ticked().map(g => g.item), c = basketCompare(names, priceRecords(), dstr(new Date()));
   el.innerHTML = !names.length ? '' : c.best && c.best !== 'same' && c.saves > 0
     ? `<p class="callout good">💡 <b>${shopName(c.best)}</b> was about <b>${money(c.saves)}</b> cheaper for the ${c.both} item${c.both > 1 ? 's' : ''} you've priced at both shops${c.unknown ? ` (${c.unknown} more have no comparison yet)` : ''}.</p>`
-    : `<p class="callout">No price comparison yet. Note the price after you add each item and MyHome will tell you which shop is cheaper.</p>`;
+    : `<p class="callout">No price comparison yet. Note the price after you add each item and HouseMatez will tell you which shop is cheaper.</p>`;
 }
 
 function startShopping() {
