@@ -18,7 +18,9 @@ Numbers before today were never recorded: those rows are worked out from the dat
 
 | Build | What it has | Nothing phone | Pixel |
 |---|---|---|---|
-| **9+ · cf88569 · 5 Dec 14:28** (current code) | Rebranded to HouseMatez. New package id `com.housematez.app`, so it installs as a separate app next to the old MyHome and starts signed out. Invite links are now `housematez://`. | **installed 5 Dec 14:28** (as com.housematez.app; old MyHome app still there) | not installed |
+| **10+ · aff74bf · 6 Dec 13:54** (current code) | Receipt reader copes with words printed on product photos, a missing price (worked out from the item total), junk where the struck-out price is, and a fee label and amount in one cell. | **installed 6 Dec 13:55** | not installed |
+| 10+ · aff74bf · 6 Dec 13:36 | Receipt reader handles wrapped names, "pcs" pack lines, free delivery, and ₹ misread as 7 on prices of 100 or more. | **installed 6 Dec 13:46** | not installed |
+| 9+ · cf88569 · 5 Dec 14:28 | Rebranded to HouseMatez. New package id `com.housematez.app`, so it installs as a separate app next to the old MyHome and starts signed out. Invite links are now `housematez://`. | **installed 5 Dec 14:28** (as com.housematez.app; old MyHome app still there) | not installed |
 | 4+ · d27722c · 5 Dec 13:03 (old MyHome app) | 13:00 plus receipt reader that copes with the rupee sign being misread by text recognition | **installed 5 Dec 13:03** | not installed |
 | 4+ · d27722c · 5 Dec 13:00 | 12:56 plus the recipe link as a pill button beside each dish's remove button | **installed 5 Dec 13:01** | not installed |
 | 4+ · d27722c · 5 Dec 12:56 | 12:54 plus ingredient lists stay open when the screen refreshes | **installed 5 Dec 12:58** | not installed |

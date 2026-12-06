@@ -74,5 +74,28 @@ t('real phone OCR with the rupee sign misread (7, T, Z, E, F, or dropped)', () =
   const p = parseReceipt(['Order summary', '1 item in this order', 'Organically Grown Tomato (Desi)', '500 g x 1	760 750', 'Bill details', 'MRP	T60', 'Product discount	-10', 'Item total	750', 'Handling charge	+Z13', 'Small cart fee	+25', 'Delivery charges	+30', 'Feeding India donation	+E1', 'Bill total	F119', 'Order details']);
   assert.equal(p.items.length, 1); assert.equal(p.items[0].price, 50); assert.equal(p.total, 119); assert.equal(p.fees.Delivery, 30); assert.ok(reconcile(p).matches);
 });
+t('wrapped names, pcs pack lines, FREE delivery (tidy)', () => {
+  const p = parseReceipt(['Order summary', 'Arriving in 20 minutes', '3 items in this order', 'Eggoz Nutrition White Protein Rich', 'Eggs (10 pieces)', '10 pcs x 1	₹175 ₹147', 'Organic Nation Hing Mango Pickle', '250 g x 1	₹233 ₹220', 'Colgate Visible White-Purple', 'Whitening Toothpaste', '75 g x 1	₹110 ₹99', 'Bill details', 'MRP	₹518', 'Product discount	-₹52', 'Item total	₹466', 'Handling charge	+₹13', 'Delivery charges	FREE', 'Feeding India donation	+₹1', 'Bill total	₹480', 'Order details']);
+  assert.equal(p.items.length, 3, JSON.stringify(p.items)); assert.equal(p.total, 480); assert.ok(reconcile(p).matches, JSON.stringify(reconcile(p)));
+  assert.ok(p.items.some(i => /Eggoz Nutrition White Protein Rich Eggs/.test(i.name)), JSON.stringify(p.items.map(i => i.name)));
+  const pickle = p.items.find(i => /Pickle/.test(i.name)); assert.equal(pickle.cat, 'Staples'); assert.equal(pickle.size, 250);
+  assert.equal(p.items.find(i => /Eggoz/.test(i.name)).sizeUnit, 'pcs');
+});
+t('same receipt with the rupee sign read as 7 (four-digit prices)', () => {
+  const p = parseReceipt(['Order summary', 'Arriving in 20 minutes', '3 items in this order', 'Eggoz Nutrition White Protein Rich', 'Eggs (10 pieces)', '10 pcs x 1	7175 7147', 'Organic Nation Hing Mango Pickle', '250 g x 1	7233 7220', 'Colgate Visible White-Purple', 'Whitening Toothpaste', '75 g x 1	7110 799', 'Bill details', 'MRP	7518', 'Product discount	-752', 'Item total	7466', 'Handling charge	+713', 'Delivery charges	FREE', 'Feeding India donation	+71', 'Bill total	7480', 'Order details']);
+  assert.equal(p.items.length, 3, JSON.stringify(p.items)); assert.equal(p.total, 480); assert.equal(p.fees.Handling, 13); assert.ok(reconcile(p).matches, JSON.stringify(reconcile(p)));
+});
+t('real phone text: image words, junk strike price, missing price, one-cell fee row', () => {
+  const rows = ['1:31	ill', 'Order summary', 'Arriving in 20 minutes', '3 items in this order', 'Eggoz Nutrition White Protein Rich', 'EGGOZ	Eggs (10 pieces)', '10 pcs x1	W5 Z147', 'Organic Nation Hing Mango Pickle', 'HING', 'MANGO	250 g x 1	233 E220', 'Colgate Visible White-Purple', 'Whitening Toothpaste', '75 g x1', 'Bill details', 'MRP	7518', 'Product discount	-752', 'Item total	F466', 'Handling charge +713', 'Delivery charges	FREE', 'Feeding India donation	+1', 'Bill total	7480', 'Order details', 'Order id', 'ORD00000000000', 'Payment', 'Paid via UPI', 'Deliver to', 'A 904, 9 Floor MN ORCHID, 3rd Ward,Bengaluru', 'Order placed', 'placed today, 1:31 PM'];
+  for (const r of [rows, rows.map(x => x.replace(/\t/g, '      '))]) {
+    const p = parseReceipt(r);
+    assert.equal(p.items.length, 3, JSON.stringify(p.items)); assert.equal(p.total, 480); assert.equal(p.fees.Handling, 13); assert.equal(p.fees.Donation, 1);
+    assert.ok(reconcile(p).matches, JSON.stringify(reconcile(p)));
+    const by = n => p.items.find(i => n.test(i.name));
+    assert.equal(by(/Eggoz/).price, 147); assert.equal(by(/Eggoz/).name, 'Eggoz Nutrition White Protein Rich Eggs (10 pieces)');
+    assert.equal(by(/Pickle/).price, 220); assert.equal(by(/Pickle/).name, 'Organic Nation Hing Mango Pickle');
+    assert.equal(by(/Toothpaste/).price, 99); assert.ok(p.warnings.some(w => /worked out/.test(w)));
+  }
+});
 console.log(fails ? `\n${fails} FAILED` : '\nAll passed');
 process.exit(fails ? 1 : 0);
